@@ -1,0 +1,23 @@
+diff --git a/src/main/java/com/playville/crm/service/BirthdayBookingService.java b/src/main/java/com/playville/crm/service/BirthdayBookingService.java
+--- a/src/main/java/com/playville/crm/service/BirthdayBookingService.java
++++ b/src/main/java/com/playville/crm/service/BirthdayBookingService.java
+@@ -134,6 +134,8 @@ public class BirthdayBookingService {
+         if (!b.getBranch().getId().equals(BranchContext.getBranchId()))
+             throw new BranchAccessDeniedException();
++        if (!isAllowedStatusTransition(b.getStatus(), status))
++            throw new BusinessRuleException("INVALID_STATUS_TRANSITION: Use the permitted birthday booking workflow actions");
+         b.setStatus(status);
+         return toResponse(bookingRepository.save(b));
+@@ -276,4 +278,14 @@ public class BirthdayBookingService {
+         }
+     }
++
++    private boolean isAllowedStatusTransition(BirthdayBooking.BookingStatus current, BirthdayBooking.BookingStatus requested) {
++        if (current == requested) return true;
++        return switch (current) {
++            case Enquiry -> requested == BirthdayBooking.BookingStatus.Confirmed || requested == BirthdayBooking.BookingStatus.Cancelled;
++            case Confirmed -> requested == BirthdayBooking.BookingStatus.Cancelled;
++            case Completed, Cancelled -> false;
++        };
++    }
+ }

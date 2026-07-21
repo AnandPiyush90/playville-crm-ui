@@ -1,0 +1,7 @@
+diff --git a/src/main/java/com/playville/crm/service/BirthdayQuoteService.java b/src/main/java/com/playville/crm/service/BirthdayQuoteService.java
+--- a/src/main/java/com/playville/crm/service/BirthdayQuoteService.java
++++ b/src/main/java/com/playville/crm/service/BirthdayQuoteService.java
+@@ -5,0 +6,1 @@
++import com.playville.crm.entity.BirthdayDecorationPackage;
+@@ -12,0 +14,1 @@
++import com.playville.crm.repository.BirthdayDecorationPackageRepository;

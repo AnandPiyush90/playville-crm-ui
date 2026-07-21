@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { AppTheme, ThemeService } from '../theme.service';
+import { AuthService } from '../auth.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -23,8 +24,19 @@ import { AppTheme, ThemeService } from '../theme.service';
         <li><a routerLink="/admin/packages" routerLinkActive="active">Packages</a></li>
         <li><a routerLink="/admin/purchases" routerLinkActive="active">Purchases</a></li>
         <li><a routerLink="/admin/checkin" routerLinkActive="active">Check-in / Check-out</a></li>
+        <li><a routerLink="/admin/invoices" routerLinkActive="active">Invoices</a></li>
+        <li><a routerLink="/admin/inventory" routerLinkActive="active">Inventory</a></li>
+        <li><a routerLink="/admin/enquiries" routerLinkActive="active">Enquiries</a></li>
+        <li><a routerLink="/admin/trial-reports" routerLinkActive="active">Trial Reports</a></li>
+        <li *ngIf="canConfigure"><a routerLink="/admin/audit-report" routerLinkActive="active">Audit Report</a></li>
         <li><a routerLink="/admin/bookings" routerLinkActive="active">Bookings</a></li>
-        <li><a routerLink="/admin/branches" routerLinkActive="active">Branches</a></li>
+        <li><a routerLink="/admin/birthday-bookings" routerLinkActive="active">Birthday Calendar</a></li>
+        <li><a routerLink="/admin/birthday-enquiries-calendar" routerLinkActive="active">Birthday Enquiries</a></li>
+        <li><a routerLink="/admin/birthday-bookings/new" routerLinkActive="active">New Birthday Booking</a></li>
+        <li><a routerLink="/admin/birthday-booking-policy" routerLinkActive="active">Birthday Settings</a></li>
+        <li><a routerLink="/admin/birthday-decoration-packages" routerLinkActive="active">Decoration Packages</a></li>
+        <li *ngIf="canConfigure"><a routerLink="/admin/birthday-offerings" routerLinkActive="active">Birthday Offerings</a></li>
+        <li *ngIf="isAdmin"><a routerLink="/admin/branches" routerLinkActive="active">Branch Settings</a></li>
         <li><a routerLink="/admin/staff" routerLinkActive="active">Staff</a></li>
       </ul>
       <section class="theme-card">
@@ -132,9 +144,13 @@ import { AppTheme, ThemeService } from '../theme.service';
 })
 export class SidebarComponent {
   theme: AppTheme = 'light';
+  isAdmin = false;
+  canConfigure = false;
 
-  constructor(private themeService: ThemeService) {
+  constructor(private themeService: ThemeService, private auth: AuthService) {
     this.themeService.theme$.subscribe((theme) => (this.theme = theme));
+    this.isAdmin = this.auth.getUser()?.role?.toLowerCase() === 'admin';
+    this.canConfigure = ['admin', 'manager'].includes(this.auth.getUser()?.role?.toLowerCase() ?? '');
   }
 
   setTheme(theme: AppTheme) {

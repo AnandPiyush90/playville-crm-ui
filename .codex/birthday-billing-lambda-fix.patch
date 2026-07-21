@@ -1,0 +1,15 @@
+diff --git a/src/main/java/com/playville/crm/service/BirthdayBillingService.java b/src/main/java/com/playville/crm/service/BirthdayBillingService.java
+--- a/src/main/java/com/playville/crm/service/BirthdayBillingService.java
++++ b/src/main/java/com/playville/crm/service/BirthdayBillingService.java
+@@ -70,7 +70,7 @@ public class BirthdayBillingService {
+         if (idempotencyKey == null || idempotencyKey.isBlank()) throw new BusinessRuleException("IDEMPOTENCY_KEY_REQUIRED: Idempotency-Key header is required to record a payment");
+         Invoice invoice = invoiceRepository.findByBirthdayBookingId(bookingId).orElseThrow(() -> new BusinessRuleException("BIRTHDAY_INVOICE_REQUIRED: Issue the birthday invoice before recording a payment"));
+-        invoice = invoiceRepository.findByIdForUpdate(invoice.getId()).orElseThrow(() -> new ResourceNotFoundException("Invoice", invoice.getId()));
++        invoice = invoiceRepository.findByIdForUpdate(invoice.getId()).orElseThrow(() -> new ResourceNotFoundException("Invoice", bookingId));
+@@ -79,7 +79,7 @@ public class BirthdayBillingService {
+         invoice.setAmountPaid(money(invoice.getAmountPaid().add(amount))); invoice.setBalanceDue(money(invoice.getGrandTotal().subtract(invoice.getAmountPaid())));
+         invoice.setStatus(invoice.getBalanceDue().signum() == 0 ? InvoiceStatus.PAID : InvoiceStatus.PARTIALLY_PAID);
+-        bookingRepository.findById(bookingId).ifPresent(booking -> booking.setAdvancePaid(invoice.getAmountPaid()));
++        BirthdayBooking booking = bookingRepository.findById(bookingId).orElseThrow(() -> new ResourceNotFoundException("Birthday booking", bookingId));
++        booking.setAdvancePaid(invoice.getAmountPaid());
+         invoiceRepository.saveAndFlush(invoice); return invoiceService.get(invoice.getId());

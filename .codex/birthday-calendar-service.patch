@@ -1,0 +1,35 @@
+diff --git a/src/main/java/com/playville/crm/service/BirthdayBookingService.java b/src/main/java/com/playville/crm/service/BirthdayBookingService.java
+--- a/src/main/java/com/playville/crm/service/BirthdayBookingService.java
++++ b/src/main/java/com/playville/crm/service/BirthdayBookingService.java
+@@ -42,13 +42,6 @@ public class BirthdayBookingService {
+         if (!kid.getCustomer().getId().equals(customer.getId()))
+             throw new BusinessRuleException(
+                     "Kid does not belong to this customer");
+-
+-        // Slot conflict guard
+-        bookingRepository.findByBranchIdAndPartyDateAndPartySlotStart(
+-                branchId, req.getPartyDate(), req.getPartySlotStart())
+-                .ifPresent(b -> { throw new DuplicateResourceException(
+-                        "Slot already booked at "
+-                        + req.getPartySlotStart()
+-                        + " on " + req.getPartyDate()); });
+ 
+         Staff staff = staffRepository.findByUsernameAndIsActiveTrue(username)
+@@ -54,6 +47,7 @@ public class BirthdayBookingService {
+         LocalTime slotEnd = req.getPartySlotStart()
+                 .plusHours(SLOT_HOURS).plusMinutes(SLOT_MINUTES);
++        requireAvailable(branchId, req.getPartyDate(), req.getPartySlotStart(), slotEnd);
+ 
+         if (req.getQuote() != null) {
+@@ -170,4 +164,13 @@ public class BirthdayBookingService {
+         quoteLineRepository.saveAll(lines);
+         return toResponse(saved);
+     }
++
++    private void requireAvailable(Integer branchId, LocalDate date, LocalTime start, LocalTime end) {
++        if (!bookingRepository.findByBranchIdAndPartyDateAndPartySlotStartLessThanAndPartySlotEndGreaterThanAndStatusNot(
++                branchId, date, end, start, BirthdayBooking.BookingStatus.Cancelled).isEmpty()) {
++            throw new DuplicateResourceException("SLOT_CONFLICT: This time overlaps an active birthday booking");
++        }
++    }
+ }

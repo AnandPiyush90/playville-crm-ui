@@ -9,8 +9,10 @@ import { SidebarComponent } from './sidebar.component';
   imports: [CommonModule, RouterModule, SidebarComponent, RouterOutlet],
   template: `
     <div class="admin-shell">
-      <app-sidebar class="admin-sidebar"></app-sidebar>
-      <main class="admin-main">
+      <button class="mobile-nav-toggle" type="button" (click)="navOpen = !navOpen" [attr.aria-expanded]="navOpen" aria-label="Toggle navigation">{{ navOpen ? 'Close' : 'Menu' }}</button>
+      <div class="nav-backdrop" *ngIf="navOpen" (click)="navOpen = false"></div>
+      <app-sidebar class="admin-sidebar" [class.open]="navOpen"></app-sidebar>
+      <main class="admin-main" (click)="navOpen = false">
         <router-outlet></router-outlet>
       </main>
     </div>
@@ -41,7 +43,26 @@ import { SidebarComponent } from './sidebar.component';
         padding: 1.25rem;
         min-width: 0;
       }
+      .mobile-nav-toggle, .nav-backdrop { display: none; }
+      @media (max-width: 900px) {
+        .admin-shell { display: block; }
+        .admin-sidebar {
+          position: fixed; left: 0; top: 0; bottom: 0; z-index: 1001;
+          width: min(19rem, 86vw); height: 100dvh; transform: translateX(-105%);
+          transition: transform 180ms ease; box-shadow: var(--shadow-card);
+        }
+        .admin-sidebar.open { transform: translateX(0); }
+        .admin-main { padding: 4.25rem 1rem 1rem; width: 100%; overflow: hidden; }
+        .mobile-nav-toggle {
+          display: inline-flex; position: fixed; top: .75rem; left: .75rem; z-index: 1002;
+          min-height: 2.6rem; align-items: center; justify-content: center; padding: .55rem .9rem;
+          border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface);
+          color: var(--text-strong); font: inherit; font-weight: 800; box-shadow: var(--shadow-card);
+        }
+        .nav-backdrop { display: block; position: fixed; inset: 0; z-index: 1000; background: rgba(8, 15, 28, .55); }
+      }
+      @media (max-width: 480px) { .admin-main { padding-inline: .75rem; } }
     `,
   ],
 })
-export class AdminComponent {}
+export class AdminComponent { navOpen = false; }

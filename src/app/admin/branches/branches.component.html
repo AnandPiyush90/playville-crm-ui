@@ -1,8 +1,8 @@
 <section class="page-shell">
   <div class="page-header">
     <div>
-      <h2>Branches</h2>
-      <p class="subtitle">View active branches and update branch operating details.</p>
+      <h2>Branch settings</h2>
+      <p class="subtitle">Configure each PlayVille location, operating schedule, invoice identity, GST, and notifications.</p>
     </div>
   </div>
 
@@ -20,17 +20,47 @@
     </section>
 
     <form class="panel" [formGroup]="form" (ngSubmit)="save()" *ngIf="selected">
-      <h3>Edit {{ selected.branchCode }}</h3>
+      <div class="form-header"><div><h3>{{ selected.branchName }}</h3><p>{{ selected.branchCode }} · Fields marked * are mandatory</p></div><span class="status-pill">Active</span></div>
       <div class="grid">
-        <label>Name<input formControlName="branchName" /></label>
-        <label>Phone<input formControlName="phone" /></label>
-        <label>Open time<input formControlName="openTime" /></label>
-        <label>Close time<input formControlName="closeTime" /></label>
-        <label>Closed day<input formControlName="closedDay" /></label>
-        <label>Notification email<input formControlName="notificationEmail" /></label>
-        <label class="wide">Address<input formControlName="address" /></label>
+        <div class="wide section-heading"><h4>Location and contact</h4><p>Used across CRM communication, invoices, and operational reports.</p></div>
+        <label>Branch name *<input formControlName="branchName" /><span class="field-error" *ngIf="fieldError('branchName', 'Branch name')">{{ fieldError('branchName', 'Branch name') }}</span></label>
+        <label>City *<input formControlName="city" /><span class="field-error" *ngIf="fieldError('city', 'City')">{{ fieldError('city', 'City') }}</span></label>
+        <label>Official phone *<input type="tel" formControlName="phone" placeholder="9876543210" /><span class="field-error" *ngIf="fieldError('phone', 'Official phone')">{{ fieldError('phone', 'Official phone') }}</span></label>
+        <label>Alternate phone <small>Optional</small><input type="tel" formControlName="alternatePhone" /><span class="field-error" *ngIf="fieldError('alternatePhone', 'Alternate phone')">{{ fieldError('alternatePhone', 'Alternate phone') }}</span></label>
+        <label>Notification email <small>Optional</small><input type="email" formControlName="notificationEmail" /><span class="field-error" *ngIf="fieldError('notificationEmail', 'Notification email')">{{ fieldError('notificationEmail', 'Notification email') }}</span></label>
+        <label>Timezone *<select formControlName="timezone"><option value="Asia/Kolkata">India · Asia/Kolkata</option><option value="Asia/Dubai">UAE · Asia/Dubai</option><option value="Asia/Singapore">Singapore · Asia/Singapore</option></select></label>
+        <label class="wide">Full address *<textarea formControlName="address" rows="3"></textarea><span class="field-error" *ngIf="fieldError('address', 'Address')">{{ fieldError('address', 'Address') }}</span></label>
+        <div class="wide section-heading"><h4>Operating schedule</h4><p>Controls the official branch operating window.</p></div>
+        <label>Opening time *<input type="time" formControlName="openTime" /></label>
+        <label>Closing time *<input type="time" formControlName="closeTime" /></label>
+        <label>Weekly closed day <small>Optional</small><select formControlName="closedDay"><option value="">No fixed closure</option><option *ngFor="let day of ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']">{{ day }}</option></select></label>
+        <label>Inter-branch settlement % <small>Optional</small><input type="number" min="0" max="100" step="0.01" formControlName="settlementRate" /><span class="field-error" *ngIf="fieldError('settlementRate', 'Settlement rate')">{{ fieldError('settlementRate', 'Settlement rate') }}</span></label>
+        <div class="wide section-heading">
+          <h4>Invoice and tax identity</h4>
+          <p>GST fields are optional as a group. Once GSTIN is entered, legal name, tax state, and state code become mandatory.</p>
+        </div>
+        <label class="wide">Legal / billing name<input formControlName="invoiceLegalName" placeholder="Legal entity name shown on invoices" /><span class="field-error" *ngIf="fieldError('invoiceLegalName', 'Legal name')">{{ fieldError('invoiceLegalName', 'Legal name') }}</span></label>
+        <label>Invoice prefix <small>Optional</small><input formControlName="invoicePrefix" maxlength="20" placeholder="PV-WF" style="text-transform:uppercase" /><span class="field-error" *ngIf="fieldError('invoicePrefix', 'Invoice prefix')">Use uppercase letters, numbers, slash, or hyphen</span></label>
+        <label>GSTIN<input formControlName="gstin" maxlength="15" placeholder="22AAAAA0000A1Z5" style="text-transform:uppercase" /><span class="field-error" *ngIf="fieldError('gstin', 'GSTIN')">Enter a valid 15-character GSTIN</span></label>
+        <label>PAN<input formControlName="panNumber" maxlength="10" placeholder="AAAAA0000A" style="text-transform:uppercase" /><span class="field-error" *ngIf="fieldError('panNumber', 'PAN')">Enter a valid PAN</span></label>
+        <label>Tax state<input formControlName="taxState" placeholder="Karnataka" /></label>
+        <label>State code<input formControlName="taxStateCode" maxlength="2" placeholder="29" /><span class="field-error" *ngIf="fieldError('taxStateCode', 'State code')">Use the two-digit GST state code</span></label>
+        <div class="wide section-heading"><h4>Invoice communication</h4><p>Optional text printed on branch invoices.</p></div>
+        <label class="wide">Terms and conditions <small>Optional</small><textarea formControlName="invoiceTerms" rows="4" placeholder="Payment, cancellation, refund, and service terms"></textarea></label>
+        <label class="wide">Invoice footer <small>Optional</small><textarea formControlName="invoiceFooter" rows="2" placeholder="Thank you message or branch-specific footer"></textarea></label>
+        <div class="wide section-heading">
+          <h4>Invoice delivery</h4>
+          <p>Enable only the channels available at this branch. Provider passwords and access tokens remain protected in server environment variables.</p>
+        </div>
+        <label class="wide checkbox"><input type="checkbox" formControlName="emailSharingEnabled" /> Allow staff to email invoice PDFs</label>
+        <label>From email <small>Required when enabled</small><input type="email" formControlName="invoiceFromEmail" placeholder="billing@playville.in" /><span class="field-error" *ngIf="fieldError('invoiceFromEmail', 'From email')">{{ fieldError('invoiceFromEmail', 'From email') }}</span></label>
+        <label>Reply-to email <small>Optional</small><input type="email" formControlName="invoiceReplyToEmail" placeholder="support@playville.in" /><span class="field-error" *ngIf="fieldError('invoiceReplyToEmail', 'Reply-to email')">{{ fieldError('invoiceReplyToEmail', 'Reply-to email') }}</span></label>
+        <label class="wide checkbox"><input type="checkbox" formControlName="whatsappSharingEnabled" /> Allow staff to send invoice PDFs through WhatsApp</label>
+        <label>WhatsApp phone number ID <small>Required when enabled</small><input formControlName="whatsappPhoneNumberId" inputmode="numeric" placeholder="Meta phone number ID" /><span class="field-error" *ngIf="fieldError('whatsappPhoneNumberId', 'WhatsApp phone number ID')">Use the numeric phone number ID from Meta</span></label>
+        <label>Approved template name <small>Optional</small><input formControlName="whatsappInvoiceTemplateName" placeholder="playville_invoice" /><span class="field-error" *ngIf="fieldError('whatsappInvoiceTemplateName', 'Template name')">Use lowercase letters, numbers, and underscores</span></label>
+        <label>Template language <small>Optional</small><input formControlName="whatsappLanguageCode" placeholder="en" /><span class="field-error" *ngIf="fieldError('whatsappLanguageCode', 'Template language')">Use a Meta language code such as en or en_US</span></label>
       </div>
-      <button class="button primary" type="submit" [disabled]="loading || form.invalid">Update branch</button>
+      <div class="save-bar"><span>Changes apply only to {{ selected.branchName }}.</span><button class="button primary" type="submit" [disabled]="loading || form.invalid">Save branch settings</button></div>
     </form>
   </div>
 </section>

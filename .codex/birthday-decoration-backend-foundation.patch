@@ -1,0 +1,60 @@
+diff --git a/src/main/resources/db/migration/V18__birthday_decoration_packages.sql b/src/main/resources/db/migration/V18__birthday_decoration_packages.sql
+new file mode 100644
+--- /dev/null
++++ b/src/main/resources/db/migration/V18__birthday_decoration_packages.sql
+@@ -0,0 +1,15 @@
++CREATE TABLE pv_birthday_decoration_packages (
++    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
++    branch_id INT UNSIGNED NOT NULL,
++    package_code VARCHAR(80) NOT NULL,
++    package_name VARCHAR(150) NOT NULL,
++    description TEXT NULL,
++    price DECIMAL(12,2) NOT NULL,
++    tax_rate DECIMAL(5,2) NOT NULL DEFAULT 0.00,
++    active BOOLEAN NOT NULL DEFAULT TRUE,
++    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
++    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
++    CONSTRAINT uq_birthday_decoration_branch_code UNIQUE (branch_id, package_code),
++    CONSTRAINT fk_birthday_decoration_branch FOREIGN KEY (branch_id) REFERENCES pv_branches(id)
++) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+diff --git a/src/main/java/com/playville/crm/entity/BirthdayDecorationPackage.java b/src/main/java/com/playville/crm/entity/BirthdayDecorationPackage.java
+new file mode 100644
+--- /dev/null
++++ b/src/main/java/com/playville/crm/entity/BirthdayDecorationPackage.java
+@@ -0,0 +1,29 @@
++package com.playville.crm.entity;
++import jakarta.persistence.*;
++import lombok.*;
++import org.hibernate.annotations.CreationTimestamp;
++import org.hibernate.annotations.UpdateTimestamp;
++import java.math.BigDecimal;
++import java.time.LocalDateTime;
++@Entity @Table(name = "pv_birthday_decoration_packages")
++@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
++public class BirthdayDecorationPackage {
++    @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Integer id;
++    @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "branch_id", nullable = false) private Branch branch;
++    @Column(name = "package_code", nullable = false, length = 80) private String packageCode;
++    @Column(name = "package_name", nullable = false, length = 150) private String packageName;
++    @Column(columnDefinition = "TEXT") private String description;
++    @Column(nullable = false, precision = 12, scale = 2) private BigDecimal price;
++    @Column(name = "tax_rate", nullable = false, precision = 5, scale = 2) @Builder.Default private BigDecimal taxRate = BigDecimal.ZERO;
++    @Column(nullable = false) @Builder.Default private Boolean active = true;
++    @CreationTimestamp @Column(name = "created_at", updatable = false) private LocalDateTime createdAt;
++    @UpdateTimestamp @Column(name = "updated_at") private LocalDateTime updatedAt;
++}
+diff --git a/src/main/java/com/playville/crm/repository/BirthdayDecorationPackageRepository.java b/src/main/java/com/playville/crm/repository/BirthdayDecorationPackageRepository.java
+new file mode 100644
+--- /dev/null
++++ b/src/main/java/com/playville/crm/repository/BirthdayDecorationPackageRepository.java
+@@ -0,0 +1,10 @@
++package com.playville.crm.repository;
++import com.playville.crm.entity.BirthdayDecorationPackage;
++import org.springframework.data.jpa.repository.JpaRepository;
++import java.util.List;
++import java.util.Optional;
++public interface BirthdayDecorationPackageRepository extends JpaRepository<BirthdayDecorationPackage, Integer> {
++    List<BirthdayDecorationPackage> findByBranchIdAndActiveTrueOrderByPackageNameAsc(Integer branchId);
++    List<BirthdayDecorationPackage> findByBranchIdOrderByPackageNameAsc(Integer branchId);
++    Optional<BirthdayDecorationPackage> findByIdAndBranchIdAndActiveTrue(Integer id, Integer branchId);
++}

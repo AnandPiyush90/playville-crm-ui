@@ -28,8 +28,27 @@
       <p><strong>Session balance:</strong> {{ customer.globalSessionBalance ?? 0 }}</p>
       <p><strong>Total visits:</strong> {{ customer.totalVisits ?? 0 }}</p>
       <p><strong>Disclaimer accepted:</strong> {{ customer.disclaimerAccepted ? 'Yes' : 'No' }}</p>
+      <p><strong>Lifecycle:</strong> {{ lifecycleLabel() }}</p>
     </div>
   </div>
+
+  <section class="entitlements-shell" *ngIf="customer">
+    <div class="section-heading">
+      <div>
+        <h3>Active visit entitlements</h3>
+        <p>Paid sessions and complimentary access are shown separately.</p>
+      </div>
+      <span *ngIf="entitlementsLoading" class="muted">Loading...</span>
+    </div>
+    <div *ngIf="!entitlementsLoading && entitlements.length === 0" class="empty-entitlements">No active entitlement data is available.</div>
+    <div class="entitlement-list" *ngIf="entitlements.length">
+      <article class="entitlement-card" *ngFor="let entitlement of entitlements">
+        <strong>{{ entitlementLabel(entitlement) }}</strong>
+        <span>{{ entitlement.sessionsRemaining }} of {{ entitlement.sessionsGranted }} session{{ entitlement.sessionsGranted === 1 ? '' : 's' }} remaining</span>
+        <small *ngIf="entitlement.expiresAt">Expires {{ entitlement.expiresAt | date: 'mediumDate' }}</small>
+      </article>
+    </div>
+  </section>
 
   <section class="kids-shell" *ngIf="customer">
     <h3>Kids</h3>
@@ -44,10 +63,12 @@
       <label>
         Child name
         <input type="text" formControlName="kidName" />
+        <span class="field-error" *ngIf="kidFieldError('kidName', 'Child name')">{{ kidFieldError('kidName', 'Child name') }}</span>
       </label>
       <label>
         Date of birth
         <input type="date" formControlName="dob" />
+        <span class="field-error" *ngIf="kidFieldError('dob', 'Date of birth')">{{ kidFieldError('dob', 'Date of birth') }}</span>
       </label>
       <label>
         Gender
@@ -56,6 +77,7 @@
           <option value="Female">Female</option>
           <option value="Other">Other</option>
         </select>
+        <span class="field-error" *ngIf="kidFieldError('gender', 'Gender')">{{ kidFieldError('gender', 'Gender') }}</span>
       </label>
       <label>
         Notes

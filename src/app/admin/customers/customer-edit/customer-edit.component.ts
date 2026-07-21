@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { CustomerService, CustomerDto, UpdateCustomerRequest } from '../../../customer.service';
 import { ToastService } from '../../../toast/toast.service';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { apiErrorMessage, controlError, optionalPhoneValidator } from '../../../shared/form-validation';
 
 @Component({
   selector: 'app-customer-edit',
@@ -27,11 +28,15 @@ export class CustomerEditComponent implements OnInit {
   ) {
     this.form = this.fb.group({
       parentName: ['', Validators.required],
-      phoneNumber: ['', Validators.required],
-      email: [''],
+      phoneNumber: ['', [Validators.required, optionalPhoneValidator]],
+      email: ['', Validators.email],
       leadSource: [''],
       disclaimerAccepted: [false],
     });
+  }
+
+  fieldError(name: string, label: string): string {
+    return controlError(this.form.get(name), label);
   }
 
   ngOnInit(): void {
@@ -65,7 +70,10 @@ export class CustomerEditComponent implements OnInit {
   }
 
   save() {
-    if (!this.customer || this.form.invalid) return;
+    if (!this.customer || this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
     this.loading = true;
     const payload = this.form.getRawValue() as UpdateCustomerRequest;
     this.svc.updateCustomer(this.customer.id, payload).subscribe({
@@ -75,7 +83,8 @@ export class CustomerEditComponent implements OnInit {
       },
       error: (err: any) => {
         this.loading = false;
-        this.error = err?.message || 'Update failed';
+        this.error = apiErrorMessage(err, 'Update failed');
+        this.toast.error(this.error);
       },
     });
   }

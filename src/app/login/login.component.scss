@@ -9,6 +9,7 @@
 
 .login-shell {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   min-height: 100vh;
@@ -107,9 +108,17 @@ button:not(:disabled):hover {
 }
 
 .form-message.error {
-  margin-top: 1rem;
-  color: var(--danger);
+  width: min(460px, 100%);
+  margin-top: 0.9rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid rgba(212, 38, 71, 0.35);
+  border-radius: var(--radius-control);
+  background: rgba(212, 38, 71, 0.12);
+  color: var(--danger) !important;
   font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
 }
 
 .login-footer {

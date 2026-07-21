@@ -1,0 +1,88 @@
+diff --git a/src/main/java/com/playville/crm/dto/birthday/BirthdayDecorationPackageRequest.java b/src/main/java/com/playville/crm/dto/birthday/BirthdayDecorationPackageRequest.java
+new file mode 100644
+--- /dev/null
++++ b/src/main/java/com/playville/crm/dto/birthday/BirthdayDecorationPackageRequest.java
+@@ -0,0 +1,18 @@
++package com.playville.crm.dto.birthday;
++import jakarta.validation.constraints.*;
++import lombok.Getter;
++import lombok.Setter;
++import java.math.BigDecimal;
++@Getter @Setter
++public class BirthdayDecorationPackageRequest {
++    @NotBlank @Size(max = 80) private String packageCode;
++    @NotBlank @Size(max = 150) private String packageName;
++    @Size(max = 5000) private String description;
++    @NotNull @DecimalMin("0.00") private BigDecimal price;
++    @NotNull @DecimalMin("0.00") @DecimalMax("100.00") private BigDecimal taxRate;
++    private Boolean active;
++}
+diff --git a/src/main/java/com/playville/crm/dto/birthday/BirthdayDecorationPackageResponse.java b/src/main/java/com/playville/crm/dto/birthday/BirthdayDecorationPackageResponse.java
+new file mode 100644
+--- /dev/null
++++ b/src/main/java/com/playville/crm/dto/birthday/BirthdayDecorationPackageResponse.java
+@@ -0,0 +1,17 @@
++package com.playville.crm.dto.birthday;
++import lombok.Builder;
++import lombok.Getter;
++import java.math.BigDecimal;
++@Getter @Builder
++public class BirthdayDecorationPackageResponse {
++    private Integer id;
++    private String packageCode;
++    private String packageName;
++    private String description;
++    private BigDecimal price;
++    private BigDecimal taxRate;
++    private Boolean active;
++}
+diff --git a/src/main/java/com/playville/crm/service/BirthdayDecorationPackageService.java b/src/main/java/com/playville/crm/service/BirthdayDecorationPackageService.java
+new file mode 100644
+--- /dev/null
++++ b/src/main/java/com/playville/crm/service/BirthdayDecorationPackageService.java
+@@ -0,0 +1,43 @@
++package com.playville.crm.service;
++import com.playville.crm.context.BranchContext;
++import com.playville.crm.dto.birthday.*;
++import com.playville.crm.entity.*;
++import com.playville.crm.exception.*;
++import com.playville.crm.repository.*;
++import lombok.RequiredArgsConstructor;
++import org.springframework.stereotype.Service;
++import org.springframework.transaction.annotation.Transactional;
++import java.util.List;
++@Service @RequiredArgsConstructor
++public class BirthdayDecorationPackageService {
++    private final BirthdayDecorationPackageRepository repository;
++    private final BranchRepository branchRepository;
++    @Transactional(readOnly = true) public List<BirthdayDecorationPackageResponse> active() { return repository.findByBranchIdAndActiveTrueOrderByPackageNameAsc(BranchContext.getBranchId()).stream().map(this::response).toList(); }
++    @Transactional(readOnly = true) public List<BirthdayDecorationPackageResponse> all() { return repository.findByBranchIdOrderByPackageNameAsc(BranchContext.getBranchId()).stream().map(this::response).toList(); }
++    @Transactional public BirthdayDecorationPackageResponse create(BirthdayDecorationPackageRequest request) { Integer branchId = BranchContext.getBranchId(); BirthdayDecorationPackage value = BirthdayDecorationPackage.builder().branch(branchRepository.findById(branchId).orElseThrow(() -> new ResourceNotFoundException("Branch", branchId))).packageCode(request.getPackageCode().trim()).packageName(request.getPackageName().trim()).description(request.getDescription()).price(request.getPrice()).taxRate(request.getTaxRate()).active(request.getActive() == null || request.getActive()).build(); return response(repository.save(value)); }
++    @Transactional public BirthdayDecorationPackageResponse update(Integer id, BirthdayDecorationPackageRequest request) { BirthdayDecorationPackage value = repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("BirthdayDecorationPackage", id)); if (!value.getBranch().getId().equals(BranchContext.getBranchId())) throw new BranchAccessDeniedException(); value.setPackageCode(request.getPackageCode().trim()); value.setPackageName(request.getPackageName().trim()); value.setDescription(request.getDescription()); value.setPrice(request.getPrice()); value.setTaxRate(request.getTaxRate()); if (request.getActive() != null) value.setActive(request.getActive()); return response(repository.save(value)); }
++    @Transactional public BirthdayDecorationPackageResponse deactivate(Integer id) { BirthdayDecorationPackage value = repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("BirthdayDecorationPackage", id)); if (!value.getBranch().getId().equals(BranchContext.getBranchId())) throw new BranchAccessDeniedException(); value.setActive(false); return response(repository.save(value)); }
++    private BirthdayDecorationPackageResponse response(BirthdayDecorationPackage value) { return BirthdayDecorationPackageResponse.builder().id(value.getId()).packageCode(value.getPackageCode()).packageName(value.getPackageName()).description(value.getDescription()).price(value.getPrice()).taxRate(value.getTaxRate()).active(value.getActive()).build(); }
++}
+diff --git a/src/main/java/com/playville/crm/controller/BirthdayDecorationPackageController.java b/src/main/java/com/playville/crm/controller/BirthdayDecorationPackageController.java
+new file mode 100644
+--- /dev/null
++++ b/src/main/java/com/playville/crm/controller/BirthdayDecorationPackageController.java
+@@ -0,0 +1,23 @@
++package com.playville.crm.controller;
++import com.playville.crm.common.ApiResponse;
++import com.playville.crm.dto.birthday.*;
++import com.playville.crm.service.BirthdayDecorationPackageService;
++import jakarta.validation.Valid;
++import lombok.RequiredArgsConstructor;
++import org.springframework.http.*;
++import org.springframework.security.access.prepost.PreAuthorize;
++import org.springframework.web.bind.annotation.*;
++import java.util.List;
++@RestController @RequestMapping("/birthday-decoration-packages") @RequiredArgsConstructor
++public class BirthdayDecorationPackageController {
++    private final BirthdayDecorationPackageService service;
++    @GetMapping public ResponseEntity<ApiResponse<List<BirthdayDecorationPackageResponse>>> active() { return ResponseEntity.ok(ApiResponse.success(service.active())); }
++    @GetMapping("/all") @PreAuthorize("hasAnyRole('admin','manager')") public ResponseEntity<ApiResponse<List<BirthdayDecorationPackageResponse>>> all() { return ResponseEntity.ok(ApiResponse.success(service.all())); }
++    @PostMapping @PreAuthorize("hasAnyRole('admin','manager')") public ResponseEntity<ApiResponse<BirthdayDecorationPackageResponse>> create(@Valid @RequestBody BirthdayDecorationPackageRequest request) { return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success("Decoration package created", service.create(request))); }
++    @PutMapping("/{id}") @PreAuthorize("hasAnyRole('admin','manager')") public ResponseEntity<ApiResponse<BirthdayDecorationPackageResponse>> update(@PathVariable Integer id, @Valid @RequestBody BirthdayDecorationPackageRequest request) { return ResponseEntity.ok(ApiResponse.success("Decoration package updated", service.update(id, request))); }
++    @PostMapping("/{id}/deactivate") @PreAuthorize("hasAnyRole('admin','manager')") public ResponseEntity<ApiResponse<BirthdayDecorationPackageResponse>> deactivate(@PathVariable Integer id) { return ResponseEntity.ok(ApiResponse.success("Decoration package deactivated", service.deactivate(id))); }
++}

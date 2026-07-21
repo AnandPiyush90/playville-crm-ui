@@ -39,10 +39,15 @@ export interface PurchaseRequest {
   paymentReference?: string;
   discountApplied?: number;
   notes?: string;
+  sourceCheckinId?: number;
+  sourceTrialEntitlementId?: number;
+  purchaseContext?: 'DIRECT' | 'TRIAL_CHECKOUT' | 'FOLLOW_UP' | 'RECHARGE' | 'UPGRADE';
 }
 
 export interface PurchaseResponse {
   id: number;
+  invoiceId?: number;
+  invoiceNumber?: string;
   customerId: number;
   parentName?: string;
   phoneNumber?: string;
@@ -56,17 +61,81 @@ export interface PurchaseResponse {
   createdAt?: string;
 }
 
+export interface TrialFunnelReport {
+  issued?: number;
+  checkedIn?: number;
+  completed?: number;
+  purchasedSameDay?: number;
+  purchasedWithin7Days?: number;
+  expiredOrNoShow?: number;
+  declined?: number;
+  conversionRate?: number;
+}
+
+export interface TrialConversionReportRow {
+  customerId: number;
+  parentName?: string;
+  phoneNumber?: string;
+  trialIssuedAt?: string;
+  checkinAt?: string;
+  checkoutAt?: string;
+  outcome?: string;
+  packageName?: string;
+  amountPaid?: number;
+  leadSource?: string;
+  staffName?: string;
+}
+
+export type EnquiryStatus = 'NEW' | 'CONTACTED' | 'VISIT_SCHEDULED' | 'CONVERTED_TO_CUSTOMER' | 'LOST';
+export type LeadSource = 'Walk_in' | 'Google' | 'Instagram' | 'Facebook' | 'Friend_Referral' | 'School' | 'Other';
+
+export interface EnquiryRequest {
+  parentName: string;
+  phoneNumber: string;
+  email?: string;
+  leadSource?: LeadSource;
+  childName?: string;
+  childDob?: string;
+  notes?: string;
+}
+
+export interface EnquiryResponse extends EnquiryRequest {
+  id: number;
+  status: EnquiryStatus;
+  createdAt?: string;
+  updatedAt?: string;
+  convertedCustomerId?: number;
+}
+
 export interface BranchDto {
   id: number;
   branchCode: string;
   branchName: string;
+  invoiceLegalName?: string;
   address?: string;
   city?: string;
   phone?: string;
+  alternatePhone?: string;
+  timezone?: string;
   openTime?: string;
   closeTime?: string;
   closedDay?: string;
   notificationEmail?: string;
+  gstin?: string;
+  panNumber?: string;
+  taxState?: string;
+  taxStateCode?: string;
+  invoicePrefix?: string;
+  settlementRate?: number;
+  invoiceTerms?: string;
+  invoiceFooter?: string;
+  emailSharingEnabled?: boolean;
+  invoiceFromEmail?: string;
+  invoiceReplyToEmail?: string;
+  whatsappSharingEnabled?: boolean;
+  whatsappPhoneNumberId?: string;
+  whatsappInvoiceTemplateName?: string;
+  whatsappLanguageCode?: string;
   active?: boolean;
 }
 
@@ -149,6 +218,11 @@ export class CrmApiService {
     return this.http.post<any>(`${this.base}${url}`, body, { headers: this.authHeaders() }).pipe(timeout(10000), map((r) => this.unwrap<T>(r)));
   }
 
+  private postWithIdempotency<T>(url: string, body: unknown, idempotencyKey: string) {
+    return this.http.post<any>(`${this.base}${url}`, body, { headers: this.authHeaders().set('Idempotency-Key', idempotencyKey) })
+      .pipe(timeout(10000), map((r) => this.unwrap<T>(r)));
+  }
+
   private put<T>(url: string, body: unknown) {
     return this.http.put<any>(`${this.base}${url}`, body, { headers: this.authHeaders() }).pipe(timeout(10000), map((r) => this.unwrap<T>(r)));
   }
@@ -172,8 +246,42 @@ export class CrmApiService {
     const params = new HttpParams().set('page', page).set('size', size);
     return this.get<any>('/purchases', params);
   }
-  createPurchase(payload: PurchaseRequest) { return this.post<PurchaseResponse>('/purchases', payload); }
+  createPurchase(payload: PurchaseRequest, idempotencyKey: string) { return this.postWithIdempotency<PurchaseResponse>('/purchases', payload, idempotencyKey); }
   customerPurchaseHistory(customerId: number) { return this.get<PurchaseResponse[]>(`/purchases/customer/${customerId}`); }
+
+  getTrialFunnel(filters: { from?: string; to?: string; branchId?: number; staffId?: number; leadSource?: string; campaignCode?: string } = {}) {
+    let params = new HttpParams();
+    if (filters.from) params = params.set('from', filters.from);
+    if (filters.to) params = params.set('to', filters.to);
+    if (filters.branchId) params = params.set('branchId', filters.branchId);
+    if (filters.staffId) params = params.set('staffId', filters.staffId);
+    if (filters.leadSource) params = params.set('leadSource', filters.leadSource);
+    if (filters.campaignCode) params = params.set('campaignCode', filters.campaignCode);
+    return this.get<TrialFunnelReport>('/reports/trial-funnel', params);
+  }
+
+  getTrialConversions(filters: { from?: string; to?: string; branchId?: number; staffId?: number; leadSource?: string; campaignCode?: string; page?: number; size?: number } = {}) {
+    let params = new HttpParams().set('page', filters.page ?? 0).set('size', filters.size ?? 50);
+    if (filters.from) params = params.set('from', filters.from);
+    if (filters.to) params = params.set('to', filters.to);
+    if (filters.branchId) params = params.set('branchId', filters.branchId);
+    if (filters.staffId) params = params.set('staffId', filters.staffId);
+    if (filters.leadSource) params = params.set('leadSource', filters.leadSource);
+    if (filters.campaignCode) params = params.set('campaignCode', filters.campaignCode);
+    return this.get<any>('/reports/trial-conversions', params);
+  }
+
+  listEnquiries(status?: EnquiryStatus, search?: string) {
+    let params = new HttpParams();
+    if (status) params = params.set('status', status);
+    if (search) params = params.set('search', search);
+    return this.get<any>('/enquiries', params);
+  }
+  getEnquiry(id: number) { return this.get<EnquiryResponse>(`/enquiries/${id}`); }
+  createEnquiry(payload: EnquiryRequest) { return this.post<EnquiryResponse>('/enquiries', payload); }
+  updateEnquiry(id: number, payload: EnquiryRequest) { return this.put<EnquiryResponse>(`/enquiries/${id}`, payload); }
+  updateEnquiryStatus(id: number, status: EnquiryStatus) { return this.patch<EnquiryResponse>(`/enquiries/${id}/status`, { status }); }
+  convertEnquiry(id: number) { return this.post<EnquiryResponse>(`/enquiries/${id}/convert`, {}); }
 
   listBranches() { return this.get<BranchDto[]>('/branches'); }
   getBranch(id: number) { return this.get<BranchDto>(`/branches/${id}`); }

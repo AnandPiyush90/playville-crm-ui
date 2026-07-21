@@ -1,0 +1,8 @@
+diff --git a/src/main/resources/db/migration/V14__birthday_booking_interval_conflicts.sql b/src/main/resources/db/migration/V14__birthday_booking_interval_conflicts.sql
+new file mode 100644
+--- /dev/null
++++ b/src/main/resources/db/migration/V14__birthday_booking_interval_conflicts.sql
+@@ -0,0 +1,3 @@
++ALTER TABLE pv_birthday_bookings DROP INDEX uq_bday_slot;
++CREATE INDEX idx_bday_branch_interval
++    ON pv_birthday_bookings(branch_id, party_date, party_slot_start, party_slot_end, status);

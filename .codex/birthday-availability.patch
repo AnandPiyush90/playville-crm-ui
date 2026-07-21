@@ -1,0 +1,34 @@
+diff --git a/src/main/java/com/playville/crm/service/BirthdayBookingService.java b/src/main/java/com/playville/crm/service/BirthdayBookingService.java
+--- a/src/main/java/com/playville/crm/service/BirthdayBookingService.java
++++ b/src/main/java/com/playville/crm/service/BirthdayBookingService.java
+@@ -194,6 +194,14 @@ public class BirthdayBookingService {
+         return toResponse(saved);
+     }
++
++    @Transactional(readOnly = true)
++    public boolean isSlotAvailable(LocalDate partyDate, LocalTime slotStart) {
++        LocalTime slotEnd = slotStart.plusHours(SLOT_HOURS).plusMinutes(SLOT_MINUTES);
++        return bookingRepository
++                .findByBranchIdAndPartyDateAndPartySlotStartLessThanAndPartySlotEndGreaterThanAndStatusNot(
++                        BranchContext.getBranchId(), partyDate, slotEnd, slotStart, BirthdayBooking.BookingStatus.Cancelled)
++                .isEmpty();
++    }
+ 
+     private void requireAvailable(Integer branchId, LocalDate partyDate, LocalTime slotStart, LocalTime slotEnd) {
+diff --git a/src/main/java/com/playville/crm/controller/BirthdayBookingController.java b/src/main/java/com/playville/crm/controller/BirthdayBookingController.java
+--- a/src/main/java/com/playville/crm/controller/BirthdayBookingController.java
++++ b/src/main/java/com/playville/crm/controller/BirthdayBookingController.java
+@@ -56,6 +56,15 @@ public class BirthdayBookingController {
+         return ResponseEntity.ok(ApiResponse.success(quoteService.preview(request)));
+     }
++
++    @Operation(summary = "Check whether the standard birthday slot is available")
++    @GetMapping("/availability")
++    public ResponseEntity<ApiResponse<java.util.Map<String, Boolean>>> availability(
++            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate partyDate,
++            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) java.time.LocalTime partySlotStart) {
++        return ResponseEntity.ok(ApiResponse.success(java.util.Map.of(
++                "available", bookingService.isSlotAvailable(partyDate, partySlotStart))));
++    }
+ 
+     @Operation(summary = "List birthday bookings for current branch")

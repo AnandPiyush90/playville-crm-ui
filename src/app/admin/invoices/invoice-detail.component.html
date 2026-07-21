@@ -1,0 +1,115 @@
+<section class="page-shell">
+  <div class="page-header">
+    <div>
+      <h2>Invoice detail</h2>
+      <p class="subtitle">Immutable invoice snapshot, payments, print, share, and permitted actions.</p>
+    </div>
+    <a class="button secondary" routerLink="/admin/invoices">Back to invoices</a>
+  </div>
+
+  <app-loading-spinner *ngIf="loading" label="Loading invoice..."></app-loading-spinner>
+  <div class="error" *ngIf="error">{{ error }}</div>
+
+  <ng-container *ngIf="invoice">
+    <section class="summary panel">
+      <div>
+        <span>Invoice</span>
+        <strong>{{ invoice.invoiceNumber || ('#' + invoice.id) }}</strong>
+      </div>
+      <div>
+        <span>Status</span>
+        <strong>{{ invoice.status }}</strong>
+      </div>
+      <div>
+        <span>Customer</span>
+        <strong>{{ invoice.customerName || (invoice.customerId ? ('Customer #' + invoice.customerId) : 'Walk-in') }}</strong>
+      </div>
+      <div>
+        <span>Total</span>
+        <strong>{{ invoice.grandTotal | currency:'INR':'symbol':'1.2-2' }}</strong>
+      </div>
+      <div>
+        <span>Paid</span>
+        <strong>{{ invoice.amountPaid | currency:'INR':'symbol':'1.2-2' }}</strong>
+      </div>
+      <div>
+        <span>Balance due</span>
+        <strong>{{ invoice.balanceDue | currency:'INR':'symbol':'1.2-2' }}</strong>
+      </div>
+      <div>
+        <span>Invoice date</span>
+        <strong>{{ (invoice.invoiceDate || invoice.createdAt) | date:'medium' }}</strong>
+      </div>
+      <div><span>Invoice type</span><strong>{{ invoice.invoiceType || 'SALE' }}</strong></div>
+      <div><span>Branch</span><strong>{{ invoice.branchCode || ('#' + invoice.branchId) }}</strong></div>
+      <div *ngIf="invoice.purchaseId"><span>Purchase</span><strong>#{{ invoice.purchaseId }}</strong></div>
+      <div *ngIf="invoice.issuedByStaffName"><span>Sales representative</span><strong>{{ invoice.issuedByStaffName }}</strong></div>
+      <div *ngIf="invoice.customerPhone || invoice.customerEmail">
+        <span>Customer contact</span>
+        <strong>{{ invoice.customerPhone || invoice.customerEmail }}</strong>
+      </div>
+      <div class="actions">
+        <a class="button primary" *ngIf="invoice.status === 'DRAFT'" routerLink="/admin/invoices/new" [queryParams]="{ invoiceId: invoice.id }">Complete draft</a>
+        <button class="button secondary" type="button" (click)="print()">Print</button>
+        <button class="button primary" type="button" (click)="recordPayment()" [disabled]="!['UNPAID', 'ISSUED', 'PARTIALLY_PAID'].includes(invoice.status) || +invoice.balanceDue <= 0">Record payment</button>
+        <button class="button secondary" type="button" (click)="share('EMAIL')" [disabled]="invoice.status === 'DRAFT' || !!sharingChannel">{{ sharingChannel === 'EMAIL' ? 'Sending…' : 'Email invoice' }}</button>
+        <button class="button secondary" type="button" (click)="share('WHATSAPP')" [disabled]="invoice.status === 'DRAFT' || !!sharingChannel">{{ sharingChannel === 'WHATSAPP' ? 'Sending…' : 'WhatsApp invoice' }}</button>
+        <button class="button tertiary" type="button" (click)="voidInvoice()" [disabled]="invoice.status === 'VOIDED'">Void</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h3>Lines</h3>
+      <div class="empty" *ngIf="invoice.items.length === 0">
+        This is an empty draft. Add items and finalize it from the invoice workspace before collecting payment.
+      </div>
+      <table *ngIf="invoice.items.length">
+        <thead><tr><th>#</th><th>Description</th><th>Qty</th><th>Unit</th><th>Tax</th><th>Total</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let line of invoice.items">
+            <td>{{ line.lineNumber }}</td>
+            <td><strong>{{ line.description }}</strong><span>{{ line.skuCode || line.lineType }}<ng-container *ngIf="line.purchaseId"> · Purchase #{{ line.purchaseId }}</ng-container><ng-container *ngIf="line.sessionsIncluded != null"> · {{ line.sessionsIncluded }} sessions</ng-container><ng-container *ngIf="line.validityDays"> · {{ line.validityDays }} days validity</ng-container></span></td>
+            <td>{{ line.quantity }}</td>
+            <td>{{ line.unitPrice | currency:'INR':'symbol':'1.2-2' }}</td>
+            <td>{{ line.taxAmount | currency:'INR':'symbol':'1.2-2' }}</td>
+            <td>{{ line.lineTotal | currency:'INR':'symbol':'1.2-2' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="panel details-grid">
+      <div><h3>Seller details</h3><strong>{{ invoice.sellerLegalName || 'PlayVille' }}</strong><p>{{ invoice.sellerAddress || '-' }}</p><p *ngIf="invoice.sellerPhone">Phone: {{ invoice.sellerPhone }}</p><p *ngIf="invoice.sellerEmail">Email: {{ invoice.sellerEmail }}</p><p *ngIf="invoice.sellerGstin"><strong>GSTIN No: {{ invoice.sellerGstin }}</strong></p><p *ngIf="invoice.sellerPan">PAN: {{ invoice.sellerPan }}</p><p *ngIf="invoice.sellerTaxState">Place of supply: {{ invoice.sellerTaxState }}{{ invoice.sellerTaxStateCode ? ' (' + invoice.sellerTaxStateCode + ')' : '' }}</p></div>
+      <div><h3>Customer details</h3><strong>{{ invoice.customerName || 'Walk-in customer' }}</strong><p *ngIf="invoice.customerPhone">Mobile: {{ invoice.customerPhone }}</p><p *ngIf="invoice.customerEmail">Email: {{ invoice.customerEmail }}</p></div>
+    </section>
+
+    <section class="panel" *ngIf="invoice.notes || invoice.terms || invoice.voidReason"><h3>Additional information</h3><p *ngIf="invoice.notes"><strong>Notes:</strong> {{ invoice.notes }}</p><p *ngIf="invoice.terms"><strong>Terms:</strong> {{ invoice.terms }}</p><p *ngIf="invoice.voidReason"><strong>Void reason:</strong> {{ invoice.voidReason }}</p></section>
+
+    <section class="panel totals">
+      <span>Subtotal <strong>{{ invoice.subtotal | currency:'INR':'symbol':'1.2-2' }}</strong></span>
+      <span>Discount <strong>{{ invoice.discountTotal | currency:'INR':'symbol':'1.2-2' }}</strong></span>
+      <span>Tax <strong>{{ invoice.taxTotal | currency:'INR':'symbol':'1.2-2' }}</strong></span>
+      <span *ngIf="invoice.sellerGstin">CGST <strong>{{ cgst(invoice.taxTotal) | currency:'INR':'symbol':'1.2-2' }}</strong></span>
+      <span *ngIf="invoice.sellerGstin">SGST <strong>{{ sgst(invoice.taxTotal) | currency:'INR':'symbol':'1.2-2' }}</strong></span>
+      <span>Rounding <strong>{{ invoice.roundingAdjustment | currency:'INR':'symbol':'1.2-2' }}</strong></span>
+      <span>Paid <strong>{{ invoice.amountPaid | currency:'INR':'symbol':'1.2-2' }}</strong></span>
+      <span>Balance <strong>{{ invoice.balanceDue | currency:'INR':'symbol':'1.2-2' }}</strong></span>
+    </section>
+
+    <section class="panel" *ngIf="invoice.payments?.length">
+      <h3>Payment ledger</h3>
+      <table>
+        <thead><tr><th>Date</th><th>Mode</th><th>Reference</th><th>Status</th><th>Amount</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let payment of invoice.payments">
+            <td>{{ payment.paidAt ? (payment.paidAt | date:'medium') : '-' }}</td>
+            <td>{{ payment.paymentMode }}</td>
+            <td>{{ payment.providerReference || 'Cash' }}</td>
+            <td>{{ payment.status }}</td>
+            <td>{{ payment.amount | currency:'INR':'symbol':'1.2-2' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </ng-container>
+</section>

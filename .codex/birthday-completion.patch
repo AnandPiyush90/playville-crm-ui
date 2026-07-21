@@ -1,0 +1,41 @@
+diff --git a/src/main/resources/db/migration/V16__birthday_booking_completion_actuals.sql b/src/main/resources/db/migration/V16__birthday_booking_completion_actuals.sql
+new file mode 100644
+--- /dev/null
++++ b/src/main/resources/db/migration/V16__birthday_booking_completion_actuals.sql
+@@ -0,0 +1,5 @@
++ALTER TABLE pv_birthday_bookings
++    ADD COLUMN actual_kids INT NULL AFTER expected_guests,
++    ADD COLUMN actual_adults INT NULL AFTER actual_kids,
++    ADD COLUMN actual_extra_minutes INT NOT NULL DEFAULT 0 AFTER actual_adults,
++    ADD COLUMN completion_notes TEXT NULL AFTER notes;
+diff --git a/src/main/java/com/playville/crm/entity/BirthdayBooking.java b/src/main/java/com/playville/crm/entity/BirthdayBooking.java
+--- a/src/main/java/com/playville/crm/entity/BirthdayBooking.java
++++ b/src/main/java/com/playville/crm/entity/BirthdayBooking.java
+@@ -49,6 +49,12 @@ public class BirthdayBooking {
+     @Builder.Default
+     private Integer expectedGuests = 10;
++    @Column(name = "actual_kids") private Integer actualKids;
++    @Column(name = "actual_adults") private Integer actualAdults;
++    @Column(name = "actual_extra_minutes") @Builder.Default private Integer actualExtraMinutes = 0;
++    @Column(name = "completion_notes", columnDefinition = "TEXT") private String completionNotes;
+ 
+     @Column(name = "cake_option", length = 100)
+diff --git a/src/main/java/com/playville/crm/dto/birthday/BirthdayCompletionRequest.java b/src/main/java/com/playville/crm/dto/birthday/BirthdayCompletionRequest.java
+new file mode 100644
+--- /dev/null
++++ b/src/main/java/com/playville/crm/dto/birthday/BirthdayCompletionRequest.java
+@@ -0,0 +1,14 @@
++package com.playville.crm.dto.birthday;
++
++import jakarta.validation.constraints.Min;
++import jakarta.validation.constraints.Size;
++import lombok.Getter;
++import lombok.Setter;
++
++@Getter @Setter
++public class BirthdayCompletionRequest {
++    @Min(0) private Integer actualKids;
++    @Min(0) private Integer actualAdults;
++    @Min(0) private Integer actualExtraMinutes;
++    @Size(max = 2000) private String completionNotes;
++}

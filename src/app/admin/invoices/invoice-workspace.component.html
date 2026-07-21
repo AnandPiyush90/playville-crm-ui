@@ -1,0 +1,108 @@
+<section class="page-shell">
+  <div class="page-header">
+    <div>
+      <h2>New invoice</h2>
+      <p class="subtitle">Create a retail or membership sale with server-calculated totals.</p>
+    </div>
+    <button class="button secondary" type="button" (click)="newSale()" [disabled]="loading || finalizing">New sale</button>
+  </div>
+
+  <app-loading-spinner *ngIf="loading" label="Creating invoice draft..."></app-loading-spinner>
+  <div class="error" *ngIf="error">{{ error }}</div>
+
+  <section class="success-panel" *ngIf="finalized">
+    <h3>Invoice finalized</h3>
+    <p><strong>{{ finalized.invoiceNumber || ('Invoice #' + finalized.id) }}</strong> · {{ finalized.status }}</p>
+    <p>Total {{ finalized.grandTotal }} · Paid {{ finalized.amountPaid }} · Balance {{ finalized.balanceDue }}</p>
+    <div class="actions">
+      <button class="button primary" type="button" (click)="viewInvoice()">View invoice</button>
+      <button class="button secondary" type="button" (click)="newSale()">New sale</button>
+    </div>
+  </section>
+
+  <section class="context-panel" *ngIf="!finalized">
+    <label>
+      Customer
+      <select [(ngModel)]="customerId" [disabled]="!!invoice">
+        <option [ngValue]="undefined">Walk-in / optional customer</option>
+        <option *ngFor="let customer of customers" [ngValue]="customer.id">{{ customer.parentName }} - {{ customer.phoneNumber }}</option>
+      </select>
+    </label>
+    <label>
+      Active check-in
+      <select [(ngModel)]="checkinId" [disabled]="!!invoice">
+        <option [ngValue]="undefined">No check-in linked</option>
+        <option *ngFor="let checkin of activeCheckins" [ngValue]="checkin.checkinId || checkin.id">
+          {{ checkin.parentName || ('Customer #' + checkin.customerId) }} - {{ checkin.checkinTime || checkin.checkedInAt || '-' }}
+        </option>
+      </select>
+    </label>
+    <button class="button primary" *ngIf="!invoice" type="button" (click)="createDraft()" [disabled]="loading">Start invoice</button>
+    <span class="status-pill" *ngIf="invoice?.status">{{ invoice?.status }}</span>
+  </section>
+
+  <ng-container *ngIf="invoice && !finalized">
+
+    <div class="workspace-grid">
+      <section class="panel picker-panel">
+        <h3>Product picker</h3>
+        <div class="search-row">
+          <input type="search" [(ngModel)]="productQuery" (keyup.enter)="searchProducts()" placeholder="Scan barcode or search item" autofocus />
+          <button class="button secondary" type="button" (click)="searchProducts()">Search</button>
+        </div>
+        <div class="empty" *ngIf="productQuery && productResults.length === 0">No products found.</div>
+        <button class="product-row" type="button" *ngFor="let item of productResults" (click)="addProduct(item)" [disabled]="item.active === false || item.availableQuantity === 0">
+          <strong>{{ item.productName || item.name || item.skuCode }}</strong>
+          <span>{{ item.skuCode || item.barcode || '-' }} · {{ item.productType || 'RETAIL' }} · {{ item.sellingPrice || '-' }}</span>
+          <small>Available {{ item.availableQuantity ?? '-' }}</small>
+        </button>
+      </section>
+
+      <section class="panel cart-panel">
+        <h3>Cart</h3>
+        <app-loading-spinner *ngIf="savingItems" label="Updating cart..." [compact]="true"></app-loading-spinner>
+        <div class="empty" *ngIf="invoice.items.length === 0">Cart is empty.</div>
+        <table *ngIf="invoice.items.length">
+          <thead><tr><th>Item</th><th>Qty</th><th>Tax</th><th>Total</th><th></th></tr></thead>
+          <tbody>
+            <tr *ngFor="let line of invoice.items; let i = index">
+              <td><strong>{{ line.description }}</strong><span>{{ line.skuCode || line.lineType }}</span></td>
+              <td><input type="number" min="1" [ngModel]="line.quantity" (ngModelChange)="changeQuantity(i, quantityFromInput($event))" /></td>
+              <td>{{ line.taxAmount }}</td>
+              <td>{{ line.lineTotal }}</td>
+              <td><button class="button tertiary" type="button" (click)="removeLine(i)">Remove</button></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <section class="totals">
+          <span>Subtotal <strong>{{ invoice.subtotal }}</strong></span>
+          <span>Discount <strong>{{ invoice.discountTotal }}</strong></span>
+          <span>Tax <strong>{{ invoice.taxTotal }}</strong></span>
+          <span>Grand total <strong>{{ invoice.grandTotal }}</strong></span>
+          <span>Balance <strong>{{ invoice.balanceDue }}</strong></span>
+        </section>
+      </section>
+
+      <section class="panel payment-panel">
+        <h3>Payments</h3>
+        <div class="payment-row" *ngFor="let row of paymentRows.controls; let i = index" [formGroup]="row">
+          <select formControlName="mode">
+            <option value="CASH">Cash</option>
+            <option value="UPI">UPI</option>
+            <option value="CARD">Card</option>
+            <option value="ONLINE">Online</option>
+          </select>
+          <input type="number" min="0.01" step="0.01" formControlName="amount" placeholder="Amount" />
+          <input formControlName="providerReference" placeholder="Reference" />
+          <button class="button tertiary" type="button" (click)="removePayment(i)">Remove</button>
+        </div>
+        <button class="button secondary payment-action" type="button" (click)="addPayment()">Add payment</button>
+        <div class="error payment-error" *ngIf="paymentError" role="alert">{{ paymentError }}</div>
+        <button class="button primary payment-action" type="button" (click)="finalize()" [disabled]="invoice.items.length === 0 || savingItems || finalizing">
+          {{ finalizing ? 'Processing...' : (checkoutFlow ? 'Collect payment & check out' : 'Finalize invoice') }}
+        </button>
+      </section>
+    </div>
+  </ng-container>
+</section>

@@ -1,0 +1,45 @@
+diff --git a/src/main/java/com/playville/crm/controller/BirthdayBookingController.java b/src/main/java/com/playville/crm/controller/BirthdayBookingController.java
+--- a/src/main/java/com/playville/crm/controller/BirthdayBookingController.java
++++ b/src/main/java/com/playville/crm/controller/BirthdayBookingController.java
+@@ -3,8 +3,11 @@ package com.playville.crm.controller;
+ import com.playville.crm.common.ApiResponse;
+ import com.playville.crm.dto.birthday.*;
++import com.playville.crm.dto.invoice.InvoiceResponse;
++import com.playville.crm.dto.invoice.PaymentRequest;
+ import com.playville.crm.entity.BirthdayBooking;
++import com.playville.crm.service.BirthdayBillingService;
+ import com.playville.crm.service.BirthdayBookingService;
+ import com.playville.crm.service.BirthdayQuoteService;
+@@ -23,6 +26,7 @@ public class BirthdayBookingController {
+ 
+     private final BirthdayBookingService bookingService;
+     private final BirthdayQuoteService quoteService;
++    private final BirthdayBillingService billingService;
+@@ -89,4 +93,25 @@ public class BirthdayBookingController {
+                 ApiResponse.success(bookingService.updateStatus(id, status)));
+     }
++
++    @Operation(summary = "Issue or retrieve the invoice for a birthday booking")
++    @PostMapping("/{id}/invoice")
++    public ResponseEntity<ApiResponse<InvoiceResponse>> issueInvoice(@PathVariable Integer id,
++                                                                       @AuthenticationPrincipal String username) {
++        return ResponseEntity.status(HttpStatus.CREATED)
++                .body(ApiResponse.success("Birthday invoice ready", billingService.issue(id, username)));
++    }
++
++    @Operation(summary = "Record a payment against a birthday booking invoice")
++    @PostMapping("/{id}/payments")
++    public ResponseEntity<ApiResponse<InvoiceResponse>> recordPayment(@PathVariable Integer id,
++                                                                        @Valid @RequestBody PaymentRequest request,
++                                                                        @RequestHeader("Idempotency-Key") String idempotencyKey,
++                                                                        @AuthenticationPrincipal String username) {
++        return ResponseEntity.ok(ApiResponse.success("Birthday payment recorded",
++                billingService.recordPayment(id, request, username, idempotencyKey)));
++    }
++
++    @Operation(summary = "Retrieve the issued birthday invoice")
++    @GetMapping("/{id}/invoice")
++    public ResponseEntity<ApiResponse<InvoiceResponse>> invoice(@PathVariable Integer id) {
++        return ResponseEntity.ok(ApiResponse.success(billingService.issue(id, null)));
++    }
+ }

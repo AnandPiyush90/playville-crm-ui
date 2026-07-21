@@ -1,0 +1,10 @@
+diff --git a/src/main/java/com/playville/crm/service/BirthdayBillingService.java b/src/main/java/com/playville/crm/service/BirthdayBillingService.java
+--- a/src/main/java/com/playville/crm/service/BirthdayBillingService.java
++++ b/src/main/java/com/playville/crm/service/BirthdayBillingService.java
+@@ -73,1 +73,1 @@
+-        invoice = invoiceRepository.findByIdForUpdate(invoice.getId()).orElseThrow(() -> new ResourceNotFoundException("Invoice", invoice.getId()));
++        invoice = invoiceRepository.findByIdForUpdate(invoice.getId()).orElseThrow(() -> new ResourceNotFoundException("Invoice", bookingId));
+@@ -82,1 +82,2 @@
+-        bookingRepository.findById(bookingId).ifPresent(booking -> booking.setAdvancePaid(invoice.getAmountPaid()));
++        BirthdayBooking booking = bookingRepository.findById(bookingId).orElseThrow(() -> new ResourceNotFoundException("Birthday booking", bookingId));
++        booking.setAdvancePaid(invoice.getAmountPaid());

@@ -1,0 +1,58 @@
+diff --git a/src/main/java/com/playville/crm/dto/birthday/BirthdayBookingResponse.java b/src/main/java/com/playville/crm/dto/birthday/BirthdayBookingResponse.java
+--- a/src/main/java/com/playville/crm/dto/birthday/BirthdayBookingResponse.java
++++ b/src/main/java/com/playville/crm/dto/birthday/BirthdayBookingResponse.java
+@@ -25,6 +25,10 @@ public class BirthdayBookingResponse {
+     private LocalTime                  partySlotEnd;
+     private Integer                    expectedGuests;
++    private Integer                    actualKids;
++    private Integer                    actualAdults;
++    private Integer                    actualExtraMinutes;
++    private String                     completionNotes;
+     private String                     cakeOption;
+diff --git a/src/main/java/com/playville/crm/service/BirthdayBookingService.java b/src/main/java/com/playville/crm/service/BirthdayBookingService.java
+--- a/src/main/java/com/playville/crm/service/BirthdayBookingService.java
++++ b/src/main/java/com/playville/crm/service/BirthdayBookingService.java
+@@ -137,6 +137,24 @@ public class BirthdayBookingService {
+         return toResponse(bookingRepository.save(b));
+     }
++
++    @Transactional
++    public BirthdayBookingResponse complete(Integer id, BirthdayCompletionRequest request) {
++        BirthdayBooking booking = bookingRepository.findById(id)
++                .orElseThrow(() -> new ResourceNotFoundException("BirthdayBooking", id));
++        if (!booking.getBranch().getId().equals(BranchContext.getBranchId())) throw new BranchAccessDeniedException();
++        if (booking.getStatus() == BirthdayBooking.BookingStatus.Cancelled) {
++            throw new BusinessRuleException("CANCELLED_BOOKING: A cancelled birthday booking cannot be completed");
++        }
++        booking.setActualKids(request.getActualKids());
++        booking.setActualAdults(request.getActualAdults());
++        booking.setActualExtraMinutes(request.getActualExtraMinutes() == null ? 0 : request.getActualExtraMinutes());
++        booking.setCompletionNotes(request.getCompletionNotes());
++        booking.setStatus(BirthdayBooking.BookingStatus.Completed);
++        return toResponse(bookingRepository.save(booking));
++    }
+ 
+     private BirthdayBookingResponse toResponse(BirthdayBooking b) {
+@@ -150,6 +168,10 @@ public class BirthdayBookingService {
+                 .partySlotStart(b.getPartySlotStart())
+                 .partySlotEnd(b.getPartySlotEnd())
+                 .expectedGuests(b.getExpectedGuests())
++                .actualKids(b.getActualKids())
++                .actualAdults(b.getActualAdults())
++                .actualExtraMinutes(b.getActualExtraMinutes())
++                .completionNotes(b.getCompletionNotes())
+                 .cakeOption(b.getCakeOption())
+diff --git a/src/main/java/com/playville/crm/controller/BirthdayBookingController.java b/src/main/java/com/playville/crm/controller/BirthdayBookingController.java
+--- a/src/main/java/com/playville/crm/controller/BirthdayBookingController.java
++++ b/src/main/java/com/playville/crm/controller/BirthdayBookingController.java
+@@ -103,6 +103,14 @@ public class BirthdayBookingController {
+                 ApiResponse.success(bookingService.updateStatus(id, status)));
+     }
++
++    @PostMapping("/{id}/complete")
++    public ResponseEntity<ApiResponse<BirthdayBookingResponse>> complete(@PathVariable Integer id,
++                                                                           @Valid @RequestBody BirthdayCompletionRequest request) {
++        return ResponseEntity.ok(ApiResponse.success("Birthday completion recorded",
++                bookingService.complete(id, request)));
++    }
+     @PostMapping("/{id}/invoice")

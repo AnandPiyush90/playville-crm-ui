@@ -1,0 +1,134 @@
+<section class="page-shell">
+  <div class="page-header">
+    <div>
+      <h2>Enquiries</h2>
+      <p class="subtitle">Track prospects before they become facility customers.</p>
+    </div>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="editingId ? update() : create()" class="form-shell enquiry-form">
+    <h3>{{ editingId ? 'Edit enquiry' : 'New enquiry' }}</h3>
+
+    <div class="grid">
+      <label>
+        Guardian name
+        <input type="text" formControlName="parentName" />
+        <span class="field-error" *ngIf="fieldError('parentName', 'Guardian name')">{{ fieldError('parentName', 'Guardian name') }}</span>
+      </label>
+      <label>
+        Phone number
+        <input type="tel" formControlName="phoneNumber" placeholder="+14155552671 or 9876543210" />
+        <span class="field-error" *ngIf="fieldError('phoneNumber', 'Phone number')">{{ fieldError('phoneNumber', 'Phone number') }}</span>
+      </label>
+      <label>
+        Email
+        <input type="email" formControlName="email" />
+        <span class="field-error" *ngIf="fieldError('email', 'Email')">{{ fieldError('email', 'Email') }}</span>
+      </label>
+      <label>
+        Lead source
+        <select formControlName="leadSource">
+          <option value="">Select lead source</option>
+          <option *ngFor="let source of leadSources" [value]="source.value">{{ source.label }}</option>
+        </select>
+      </label>
+      <label>
+        Child name
+        <input type="text" formControlName="childName" />
+      </label>
+      <label>
+        Child date of birth
+        <input type="date" formControlName="childDob" />
+      </label>
+      <label class="wide">
+        Notes
+        <textarea rows="3" formControlName="notes"></textarea>
+      </label>
+    </div>
+
+    <div class="actions">
+      <button class="button primary" type="submit" [disabled]="saving || form.invalid">
+        {{ saving ? 'Saving...' : (editingId ? 'Update enquiry' : 'Create enquiry') }}
+      </button>
+      <button class="button" type="button" *ngIf="editingId" (click)="cancelEdit()" [disabled]="saving">Cancel edit</button>
+    </div>
+  </form>
+
+  <section class="panel detail-panel" *ngIf="selectedEnquiry">
+    <div class="section-header">
+      <h3>Enquiry detail</h3>
+      <button class="button tertiary" type="button" (click)="selectedEnquiry = undefined">Close</button>
+    </div>
+    <div class="detail-grid">
+      <p><strong>Guardian:</strong> {{ selectedEnquiry.parentName }}</p>
+      <p><strong>Phone:</strong> {{ selectedEnquiry.phoneNumber }}</p>
+      <p><strong>Email:</strong> {{ selectedEnquiry.email || '-' }}</p>
+      <p><strong>Status:</strong> {{ label(selectedEnquiry.status) }}</p>
+      <p><strong>Lead source:</strong> {{ selectedEnquiry.leadSource || '-' }}</p>
+      <p><strong>Child:</strong> {{ selectedEnquiry.childName || '-' }}</p>
+      <p><strong>Child DOB:</strong> {{ selectedEnquiry.childDob || '-' }}</p>
+      <p><strong>Customer:</strong> {{ selectedEnquiry.convertedCustomerId || '-' }}</p>
+      <p class="wide"><strong>Notes:</strong> {{ selectedEnquiry.notes || '-' }}</p>
+    </div>
+  </section>
+
+  <section class="panel prospects-panel">
+    <div class="list-header">
+      <h3>Prospects</h3>
+      <div class="filters">
+        <input type="search" placeholder="Search name or phone" [(ngModel)]="search" (keyup.enter)="load()" />
+        <select [(ngModel)]="statusFilter" (change)="load()">
+          <option value="">All statuses</option>
+          <option *ngFor="let status of statuses" [value]="status">{{ label(status) }}</option>
+        </select>
+        <button class="button secondary" type="button" (click)="load()">Search</button>
+      </div>
+    </div>
+
+    <app-loading-spinner *ngIf="loading" label="Loading enquiries..."></app-loading-spinner>
+    <div *ngIf="error" class="error">{{ error }}</div>
+    <div *ngIf="!loading && !error && enquiries.length === 0" class="empty">No enquiries found.</div>
+
+    <table class="data-table" *ngIf="enquiries.length">
+      <thead>
+        <tr>
+          <th>Guardian</th>
+          <th>Child</th>
+          <th>Source</th>
+          <th>Status</th>
+          <th>Created</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let enquiry of enquiries">
+          <td>
+            <strong>{{ enquiry.parentName }}</strong>
+            <span>{{ enquiry.phoneNumber }}</span>
+          </td>
+          <td>{{ enquiry.childName || '-' }}</td>
+          <td>{{ enquiry.leadSource || '-' }}</td>
+          <td>
+            <select [ngModel]="enquiry.status" (ngModelChange)="setStatus(enquiry, $event)">
+              <option *ngFor="let status of statuses" [value]="status">{{ label(status) }}</option>
+            </select>
+          </td>
+          <td>{{ enquiry.createdAt | date: 'mediumDate' }}</td>
+          <td>
+            <button class="button tertiary" type="button" (click)="view(enquiry)">View</button>
+            <button class="button tertiary" type="button" (click)="edit(enquiry)">Edit</button>
+            <button
+              *ngIf="enquiry.status !== 'CONVERTED_TO_CUSTOMER'"
+              class="button primary"
+              type="button"
+              (click)="convert(enquiry)"
+              [disabled]="saving"
+            >
+              Convert to customer
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</section>

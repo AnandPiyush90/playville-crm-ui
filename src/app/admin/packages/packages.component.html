@@ -13,12 +13,12 @@
   <form [formGroup]="form" (ngSubmit)="save()" class="form-shell">
     <h3>{{ editing ? 'Edit package' : 'New package' }}</h3>
     <div class="grid">
-      <label>Package name<input formControlName="packageName" /></label>
-      <label>Paid sessions<input type="number" formControlName="sessionsPurchased" /></label>
-      <label>Bonus sessions<input type="number" formControlName="sessionsBonus" /></label>
-      <label>Price/session<input type="number" formControlName="pricePerSession" /></label>
-      <label>Total price<input type="number" formControlName="totalPrice" /></label>
-      <label>Validity days<input type="number" formControlName="validityDays" /></label>
+      <label>Package name<input formControlName="packageName" /><span class="field-error" *ngIf="fieldError('packageName', 'Package name')">{{ fieldError('packageName', 'Package name') }}</span></label>
+      <label>Paid sessions<input type="number" formControlName="sessionsPurchased" /><span class="field-error" *ngIf="fieldError('sessionsPurchased', 'Paid sessions')">{{ fieldError('sessionsPurchased', 'Paid sessions') }}</span></label>
+      <label>Bonus sessions<input type="number" formControlName="sessionsBonus" /><span class="field-error" *ngIf="fieldError('sessionsBonus', 'Bonus sessions')">{{ fieldError('sessionsBonus', 'Bonus sessions') }}</span></label>
+      <label>Price/session<input type="number" formControlName="pricePerSession" /><span class="field-error" *ngIf="fieldError('pricePerSession', 'Price/session')">{{ fieldError('pricePerSession', 'Price/session') }}</span></label>
+      <label>Total price<input type="number" formControlName="totalPrice" /><span class="field-error" *ngIf="fieldError('totalPrice', 'Total price')">{{ fieldError('totalPrice', 'Total price') }}</span></label>
+      <label>Validity days<input type="number" formControlName="validityDays" /><span class="field-error" *ngIf="fieldError('validityDays', 'Validity days')">{{ fieldError('validityDays', 'Validity days') }}</span></label>
       <label>Birthday discount %<input type="number" formControlName="birthdayDiscountPct" /></label>
       <label>Recharge discount %<input type="number" formControlName="rechargeDiscountPct" /></label>
       <label>Display order<input type="number" formControlName="displayOrder" /></label>

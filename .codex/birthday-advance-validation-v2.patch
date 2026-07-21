@@ -1,0 +1,17 @@
+diff --git a/src/main/java/com/playville/crm/service/BirthdayBookingService.java b/src/main/java/com/playville/crm/service/BirthdayBookingService.java
+--- a/src/main/java/com/playville/crm/service/BirthdayBookingService.java
++++ b/src/main/java/com/playville/crm/service/BirthdayBookingService.java
+@@ -73,2 +73,4 @@ public class BirthdayBookingService {
+         BigDecimal advance  = req.getAdvancePaid() != null
+                 ? req.getAdvancePaid() : BigDecimal.ZERO;
++        if (advance.compareTo(total) > 0)
++            throw new BusinessRuleException("ADVANCE_EXCEEDS_TOTAL: Advance cannot exceed the birthday booking total");
+@@ -214,2 +216,5 @@ public class BirthdayBookingService {
+         BirthdayQuotePreviewResponse quote = quoteService.preview(req.getQuote());
++        BigDecimal advance = req.getAdvancePaid() == null ? BigDecimal.ZERO : req.getAdvancePaid();
++        if (advance.compareTo(quote.getGrandTotal()) > 0)
++            throw new BusinessRuleException("ADVANCE_EXCEEDS_TOTAL: Advance cannot exceed the birthday quote total");
+         BirthdayBooking booking = BirthdayBooking.builder()
+@@ -221,1 +226,1 @@ public class BirthdayBookingService {
+-                .advancePaid(req.getAdvancePaid() == null ? BigDecimal.ZERO : req.getAdvancePaid())
++                .advancePaid(advance)

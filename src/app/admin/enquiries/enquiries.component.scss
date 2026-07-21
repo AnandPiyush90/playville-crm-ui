@@ -1,0 +1,160 @@
+.page-shell {
+  display: grid;
+  gap: 1rem;
+}
+
+.enquiry-form h3,
+.prospects-panel h3 {
+  margin: 0;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.section-header h3 {
+  margin: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.9rem;
+  margin-top: 1rem;
+}
+
+label {
+  display: grid;
+  gap: 0.4rem;
+  color: var(--text-strong);
+  font-weight: 700;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.65rem 0.75rem;
+  font: inherit;
+}
+
+textarea {
+  min-height: 5.25rem;
+  resize: vertical;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.actions {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+.actions .button {
+  min-width: 150px;
+}
+
+.list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(190px, 0.8fr) auto;
+  gap: 0.65rem;
+  width: min(620px, 100%);
+}
+
+.filters .button {
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+}
+
+.empty,
+.error {
+  padding: 0.75rem 0;
+}
+
+.empty {
+  color: var(--text-muted);
+}
+
+.error {
+  color: var(--danger);
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  padding: 0;
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.8rem;
+  text-align: left;
+  vertical-align: middle;
+  border-top: 1px solid var(--border);
+}
+
+.data-table td span {
+  display: block;
+  color: var(--text-muted);
+  margin-top: 0.2rem;
+}
+
+.data-table td select {
+  min-width: 190px;
+}
+
+.data-table td:last-child {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.65rem 1rem;
+}
+
+.detail-grid p {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .list-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .filters {
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+
+  .actions .button,
+  .filters .button {
+    width: 100%;
+  }
+}

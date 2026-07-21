@@ -43,7 +43,58 @@ export interface CustomerDto {
   currentPackageName?: string;
   totalVisits?: number;
   disclaimerAccepted?: boolean;
+  lifecycleStatus?: CustomerLifecycleStatus;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  marketingConsent?: boolean;
   kids?: KidDto[];
+}
+
+export type CustomerLifecycleStatus = 'REGISTERED' | 'TRIAL_ELIGIBLE' | 'TRIAL_ISSUED' | 'TRIAL_IN_PROGRESS' | 'TRIAL_COMPLETED' | 'CONVERTED' | 'FOLLOW_UP_REQUIRED' | 'INACTIVE';
+export type VisitPurpose = 'COMPLIMENTARY_TRIAL' | 'BUY_PACKAGE_NOW' | 'REGISTRATION_ONLY';
+
+export interface TrialEligibility {
+  eligible: boolean;
+  scope?: 'FAMILY' | 'CHILD';
+  eligibleKidIds?: number[];
+  reasonCode?: string;
+  reason?: string;
+  existingEntitlement?: CustomerEntitlement | null;
+}
+
+export interface CustomerEntitlement {
+  id: number;
+  customerId: number;
+  kidIds?: number[];
+  type: 'PAID_PACKAGE' | 'COMPLIMENTARY_TRIAL' | 'PROMOTIONAL' | 'MANUAL_COMP';
+  status: 'ACTIVE' | 'RESERVED' | 'CONSUMED' | 'EXPIRED' | 'CANCELLED';
+  sessionsGranted: number;
+  sessionsRemaining: number;
+  validFrom?: string;
+  expiresAt?: string;
+  campaignCode?: string;
+}
+
+export interface OnboardingCustomerRequest extends CreateCustomerRequest {
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  marketingConsent?: boolean;
+  disclaimerVersion?: string;
+}
+
+export interface CustomerOnboardingRequest {
+  customer: OnboardingCustomerRequest;
+  kids: CreateKidRequest[];
+  visitPurpose: VisitPurpose;
+  trial?: { campaignCode?: string; notes?: string };
+}
+
+export interface CustomerOnboardingResponse {
+  customer: CustomerDto;
+  kids: KidDto[];
+  trialEligibility?: TrialEligibility;
+  issuedEntitlement?: CustomerEntitlement;
+  nextAction?: 'CHECK_IN' | 'PURCHASE' | 'CUSTOMER_DETAIL';
 }
 
 export interface UpdateCustomerRequest {
@@ -90,6 +141,10 @@ export class CustomerService {
     return response;
   }
 
+  private createIdempotencyKey(): string {
+    return globalThis.crypto?.randomUUID?.() ?? `onboarding-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+
   listCustomers(page = 0, size = 20, search?: string): Observable<PagedResponse<CustomerSummaryDto>> {
     let params = new HttpParams().set('page', String(page)).set('size', String(size));
     if (search !== undefined && search !== null) params = params.set('search', search);
@@ -124,19 +179,33 @@ export class CustomerService {
       })
     );
   }
-  
-    /**
-     * Returns the raw HTTP response for debugging purposes (no unwrapping).
-     */
-    getCustomerRaw(id: number) {
-      return this.http.get<any>(`${this.base}/customers/${id}`, { headers: this.authHeaders() });
-    }
-
   updateCustomer(id: number, payload: UpdateCustomerRequest) {
     return this.http.put<any>(`${this.base}/customers/${id}`, payload, { headers: this.authHeaders() }).pipe(map((r) => this.unwrap<any>(r)));
   }
 
   addKid(customerId: number, payload: CreateKidRequest) {
     return this.http.post<any>(`${this.base}/customers/${customerId}/kids`, payload, { headers: this.authHeaders() }).pipe(map((r) => this.unwrap<any>(r)));
+  }
+
+  getCustomerByPhone(phone: string) {
+    return this.http.get<any>(`${this.base}/customers/phone/${encodeURIComponent(phone)}`, { headers: this.authHeaders() }).pipe(map((r) => this.unwrap<CustomerDto>(r)));
+  }
+
+  getTrialEligibility(customerId: number, kidIds?: number[]) {
+    let params = new HttpParams();
+    if (kidIds?.length) params = params.set('kidIds', kidIds.join(','));
+    return this.http.get<any>(`${this.base}/customers/${customerId}/trial-eligibility`, { params, headers: this.authHeaders() }).pipe(map((r) => this.unwrap<TrialEligibility>(r)));
+  }
+
+  getCustomerEntitlements(customerId: number, status?: CustomerEntitlement['status'], type?: CustomerEntitlement['type']) {
+    let params = new HttpParams();
+    if (status) params = params.set('status', status);
+    if (type) params = params.set('type', type);
+    return this.http.get<any>(`${this.base}/customers/${customerId}/entitlements`, { params, headers: this.authHeaders() }).pipe(map((r) => this.unwrap<CustomerEntitlement[]>(r)));
+  }
+
+  onboardCustomer(payload: CustomerOnboardingRequest, idempotencyKey = this.createIdempotencyKey()) {
+    const headers = this.authHeaders().set('Idempotency-Key', idempotencyKey);
+    return this.http.post<any>(`${this.base}/customer-onboarding`, payload, { headers }).pipe(map((r) => this.unwrap<CustomerOnboardingResponse>(r)));
   }
 }

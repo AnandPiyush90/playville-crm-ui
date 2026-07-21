@@ -1,0 +1,43 @@
+<section class="page-shell">
+  <div class="page-header">
+    <div>
+      <h2>Invoices</h2>
+      <p class="subtitle">Search sales, payment state, tax totals, and invoice actions.</p>
+    </div>
+    <a class="button primary" routerLink="/admin/invoices/new">New invoice</a>
+  </div>
+
+  <section class="panel filters">
+    <label>From<input type="date" [(ngModel)]="from" /></label>
+    <label>To<input type="date" [(ngModel)]="to" /></label>
+    <label>Search<input type="search" [(ngModel)]="search" placeholder="Invoice, customer, phone" /></label>
+    <label>Status<select [(ngModel)]="status"><option value="">All statuses</option><option *ngFor="let row of statuses" [value]="row">{{ row }}</option></select></label>
+    <label>Payment<select [(ngModel)]="paymentMode"><option value="">All modes</option><option value="CASH">Cash</option><option value="UPI">UPI</option><option value="CARD">Card</option><option value="ONLINE">Online</option></select></label>
+    <button class="button secondary" type="button" (click)="load()">Search</button>
+  </section>
+
+  <app-loading-spinner *ngIf="loading" label="Loading invoices..."></app-loading-spinner>
+  <div class="error" *ngIf="error">{{ error }}</div>
+  <div class="loading" *ngIf="!loading && !error && invoices.length === 0">No invoices found.</div>
+
+  <table class="data-table" *ngIf="invoices.length">
+    <thead><tr><th>Invoice</th><th>Customer</th><th>Status</th><th>Total</th><th>Paid</th><th>Date</th><th></th></tr></thead>
+    <tbody>
+      <tr *ngFor="let invoice of invoices">
+        <td><strong>{{ invoice.invoiceNumber || ('#' + invoice.id) }}</strong></td>
+        <td>{{ invoice.customerName || (invoice.customerId ? ('Customer #' + invoice.customerId) : 'Walk-in') }}</td>
+        <td>{{ invoice.status }}</td>
+        <td>{{ invoice.grandTotal }}</td>
+        <td>{{ invoice.amountPaid }}</td>
+        <td>{{ invoice.createdAt || '-' }}</td>
+        <td><a class="button tertiary" [routerLink]="['/admin/invoices', invoice.id]">View</a></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="pager">
+    <button class="button tertiary" type="button" (click)="previousPage()" [disabled]="page === 0 || loading">Previous</button>
+    <span>Page {{ page + 1 }}</span>
+    <button class="button tertiary" type="button" (click)="nextPage()" [disabled]="loading || invoices.length < size">Next</button>
+  </div>
+</section>

@@ -18,13 +18,14 @@
         <p>{{ customer.phoneNumber }}</p>
         <p>{{ customer.currentPackageName || 'No active package' }}</p>
         <p>Session balance: {{ customer.globalSessionBalance ?? 0 }}</p>
+        <p *ngIf="customer.lifecycleStatus">Lifecycle: {{ customer.lifecycleStatus.replace('_', ' ') }}</p>
       </div>
 
-      <ng-container *ngIf="getLoadedCustomerActiveCheckin() as active; else readyToCheckIn">
+      <ng-container *ngIf="getLoadedCustomerActiveCheckins().length; else readyToCheckIn">
         <span class="status-pill checked-in">Checked in</span>
         <div class="active-note">
-          <strong>Checked in at:</strong> {{ active.checkinTime || active.checkedInAt || '-' }}<br />
-          <strong>Children:</strong> {{ kidNames(active) }}
+          <strong>Children checked in:</strong> {{ activeKidNames() || '-' }}<br />
+          <strong>Open visits:</strong> {{ getLoadedCustomerActiveCheckins().length }}
         </div>
       </ng-container>
 
@@ -33,12 +34,12 @@
       </ng-template>
     </div>
 
-    <ng-container *ngIf="!checkinIdToCheckout; else selectedCustomerCheckout">
-      <ng-container *ngIf="customer.kids && customer.kids.length; else noKids">
+    <ng-container *ngIf="customer.kids && customer.kids.length; else noKids">
+      <ng-container *ngIf="getAvailableKids().length; else allKidsCheckedIn">
         <label class="field-group">
-          Children
+          Available children
           <select multiple size="5" [(ngModel)]="selectedKidIds">
-            <option *ngFor="let k of customer.kids" [ngValue]="k.id">
+            <option *ngFor="let k of getAvailableKids()" [ngValue]="k.id">
               {{ k.kidName }} - {{ k.gender }} - DOB: {{ k.dob }}
             </option>
           </select>
@@ -48,26 +49,58 @@
           {{ selectedKidIds.length }} child{{ selectedKidIds.length === 1 ? '' : 'ren' }} selected
         </div>
 
+        <fieldset class="funding-options">
+          <legend>Visit funding</legend>
+          <label class="funding-option">
+            <input type="radio" name="visitFunding" [checked]="visitType === 'PAID_PACKAGE'" (change)="selectFunding('PAID_PACKAGE')" />
+            <span><strong>Paid package balance</strong><small>Use an available paid session.</small></span>
+          </label>
+          <label class="funding-option" *ngIf="activeTrialEntitlements.length">
+            <input type="radio" name="visitFunding" [checked]="visitType === 'COMPLIMENTARY_TRIAL'" (change)="selectFunding('COMPLIMENTARY_TRIAL')" />
+            <span><strong>Complimentary trial</strong><small>Use a first-visit entitlement; it is not a package sale.</small></span>
+          </label>
+          <label class="trial-select" *ngIf="visitType === 'COMPLIMENTARY_TRIAL'">
+            Trial entitlement
+            <select [(ngModel)]="selectedEntitlementId">
+              <option [ngValue]="undefined">Select trial entitlement</option>
+              <option *ngFor="let entitlement of activeTrialEntitlements" [ngValue]="entitlement.id">
+                {{ trialEntitlementLabel(entitlement) }}
+              </option>
+            </select>
+          </label>
+        </fieldset>
+
         <div class="actions">
           <button class="button primary" type="button" (click)="performCheckin()" [disabled]="selectedKidIds.length === 0 || loading">Check in</button>
         </div>
       </ng-container>
     </ng-container>
 
-    <ng-template #selectedCustomerCheckout>
-      <section class="checkout-box" *ngIf="checkinIdToCheckout as selectedCheckoutId">
-        <h4>Checkout this customer</h4>
+    <ng-template #allKidsCheckedIn>
+      <div class="info-banner">All children for this customer are already checked in.</div>
+    </ng-template>
+
+    <section class="customer-active-visits" *ngIf="getLoadedCustomerActiveCheckins().length">
+      <h4>Checked-in children</h4>
+      <section class="checkout-box" *ngFor="let active of getLoadedCustomerActiveCheckins()">
+        <ng-container *ngIf="getCheckinId(active) as selectedCheckoutId">
+        <h4>{{ kidNames(active) }}</h4>
+        <p class="muted">Checked in at {{ active.checkinTime || active.checkedInAt || '-' }}</p>
+        <ng-container [ngTemplateOutlet]="sessionCart" [ngTemplateOutletContext]="{ checkinId: selectedCheckoutId }"></ng-container>
         <label>
-          Extra charges
+          Other manual charge
           <input type="number" min="0" step="0.01" [(ngModel)]="checkoutExtraCharges[selectedCheckoutId]" />
         </label>
         <label>
           Checkout notes
           <textarea rows="2" [(ngModel)]="checkoutNotes[selectedCheckoutId]"></textarea>
         </label>
-        <button class="button primary" type="button" (click)="performCheckout(selectedCheckoutId)" [disabled]="loading">Check out</button>
+        <ng-container *ngIf="isTrialVisit(selectedCheckoutId)" [ngTemplateOutlet]="trialConversion" [ngTemplateOutletContext]="{ checkinId: selectedCheckoutId }"></ng-container>
+        <button class="button primary" type="button" (click)="performCheckout(selectedCheckoutId)" [disabled]="loading || sessionItemBusy[selectedCheckoutId]">{{ checkoutButtonLabel(selectedCheckoutId) }}</button>
+        <button class="button secondary" type="button" (click)="cancelCheckin(selectedCheckoutId)" [disabled]="loading || sessionItemBusy[selectedCheckoutId]">Cancel check-in</button>
+        </ng-container>
       </section>
-    </ng-template>
+    </section>
 
     <ng-template #noKids>
       <div class="info-banner">No children found for this customer. Please onboard a child first.</div>
@@ -94,6 +127,7 @@
           <th>Children</th>
           <th>Check-in time</th>
           <th>Balance</th>
+          <th>Funding</th>
           <th>Checkout details</th>
           <th>Action</th>
         </tr>
@@ -108,12 +142,16 @@
             <td>{{ kidNames(row) }}</td>
             <td>{{ row.checkinTime || row.checkedInAt || '-' }}</td>
             <td>{{ row.sessionBalance ?? '-' }}</td>
+            <td>{{ row.visitType ? row.visitType.replace('_', ' ') : 'Package balance' }}</td>
             <td class="checkout-fields">
-              <input type="number" min="0" step="0.01" placeholder="Extra charges" [(ngModel)]="checkoutExtraCharges[id]" />
+              <ng-container [ngTemplateOutlet]="sessionCart" [ngTemplateOutletContext]="{ checkinId: id, compact: true }"></ng-container>
+              <input type="number" min="0" step="0.01" placeholder="Other manual charge" [(ngModel)]="checkoutExtraCharges[id]" />
               <input type="text" placeholder="Checkout notes" [(ngModel)]="checkoutNotes[id]" />
+              <ng-container *ngIf="isTrialVisit(id)" [ngTemplateOutlet]="trialConversion" [ngTemplateOutletContext]="{ checkinId: id }"></ng-container>
             </td>
             <td>
-              <button class="button primary" type="button" (click)="performCheckout(id)" [disabled]="loading">Check out</button>
+              <button class="button primary" type="button" (click)="performCheckout(id)" [disabled]="loading || sessionItemBusy[id]">{{ checkoutButtonLabel(id) }}</button>
+              <button class="button secondary" type="button" (click)="cancelCheckin(id)" [disabled]="loading || sessionItemBusy[id]">Cancel</button>
             </td>
           </ng-container>
         </tr>
@@ -121,8 +159,68 @@
     </table>
   </section>
 
-  <div class="debug" *ngIf="rawResponse">
-    <button class="button" type="button" (click)="showRaw = !showRaw">Toggle raw response</button>
-    <pre *ngIf="showRaw">{{ rawResponse | json }}</pre>
-  </div>
+  <ng-template #trialConversion let-checkinId="checkinId">
+    <section class="conversion-panel">
+      <strong>Trial conversion</strong>
+      <span class="preview-note" *ngIf="checkoutPreviews[checkinId]?.sessionsToConsume">This checkout consumes {{ checkoutPreviews[checkinId]?.sessionsToConsume }} complimentary session.</span>
+      <label>
+        Checkout decision
+        <select [(ngModel)]="conversionOutcomes[checkinId]">
+          <option value="PURCHASED">Purchased a package</option>
+          <option value="FOLLOW_UP_REQUIRED">Follow up later</option>
+          <option value="DECLINED">No purchase today</option>
+        </select>
+      </label>
+      <ng-container *ngIf="conversionOutcomes[checkinId] === 'PURCHASED'; else conversionReason">
+        <label>
+          Package
+          <select [(ngModel)]="conversionPackageIds[checkinId]">
+            <option [ngValue]="null">Select package</option>
+            <option *ngFor="let package of packages" [ngValue]="package.id">{{ package.packageName }} — {{ package.totalPrice }}</option>
+          </select>
+        </label>
+        <label>
+          Payment mode
+          <select [(ngModel)]="conversionPaymentModes[checkinId]">
+            <option value="Cash">Cash</option><option value="UPI">UPI</option><option value="Card">Card</option><option value="Online">Online</option>
+          </select>
+        </label>
+        <label>Payment reference<input type="text" [(ngModel)]="conversionReferences[checkinId]" /></label>
+      </ng-container>
+      <ng-template #conversionReason>
+        <label>
+          {{ conversionOutcomes[checkinId] === 'DECLINED' ? 'Reason' : 'Follow-up reason' }}
+          <select [(ngModel)]="conversionReasons[checkinId]">
+            <option [ngValue]="undefined">Select reason</option>
+            <option value="PRICE">Price</option><option value="NEEDS_TIME">Needs time</option><option value="CHILD_NOT_INTERESTED">Child not interested</option><option value="WILL_RETURN">Will return</option><option value="OTHER">Other</option>
+          </select>
+        </label>
+      </ng-template>
+      <span class="purchase-retry" *ngIf="completedPurchaseIds[checkinId]">Package payment is saved. Retry checkout to complete the visit.</span>
+    </section>
+  </ng-template>
+
+  <ng-template #sessionCart let-checkinId="checkinId" let-compact="compact">
+    <section class="session-cart" [class.compact]="compact">
+      <div class="cart-heading"><div><strong>Visit items</strong><small>Snacks, beverages, socks, and other items taken during this visit</small></div><strong>{{ sessionItemsTotal(checkinId) | currency:'INR':'symbol':'1.2-2' }}</strong></div>
+      <div class="cart-add">
+        <select [(ngModel)]="selectedSessionSku[checkinId]" [disabled]="sessionItemBusy[checkinId]">
+          <option [ngValue]="null">Select item</option>
+          <optgroup *ngFor="let category of saleSkuCategories" [label]="category">
+            <option *ngFor="let sku of saleSkusForCategory(category)" [ngValue]="sku.id">{{ sku.label }} · {{ sku.price | currency:'INR' }} · {{ sku.trackInventory ? (sku.available + ' available') : 'always available' }}</option>
+          </optgroup>
+        </select>
+        <input type="number" min="0.001" step="1" aria-label="Quantity" [(ngModel)]="sessionItemQuantity[checkinId]" />
+        <button class="button secondary" type="button" (click)="addSessionItem(checkinId)" [disabled]="sessionItemBusy[checkinId] || !selectedSessionSku[checkinId]">Add</button>
+      </div>
+      <div class="cart-empty" *ngIf="!hasSessionItems(checkinId)">No items assigned. Checkout will include only manually entered charges.</div>
+      <div class="cart-line" *ngFor="let item of sessionItems[checkinId]">
+        <div><strong>{{ item.productName }}</strong><small>{{ item.skuCode }} · {{ item.unitPrice | currency:'INR' }} each · GST {{ item.taxRate }}%</small><small *ngIf="item.addedByStaffName">Added by {{ item.addedByStaffName }}</small></div>
+        <input type="number" min="0" step="1" [ngModel]="item.quantity" (change)="changeSessionItemQuantity(checkinId, item, +$any($event.target).value)" [disabled]="sessionItemBusy[checkinId]" aria-label="Item quantity" />
+        <strong>{{ item.lineTotal | currency:'INR':'symbol':'1.2-2' }}</strong>
+        <button class="remove-item" type="button" (click)="removeSessionItem(checkinId, item)" [disabled]="sessionItemBusy[checkinId]" aria-label="Remove item">Remove</button>
+      </div>
+      <div class="cart-tax" *ngIf="hasSessionItems(checkinId)">Configured GST is included in the item total.<span>Each price and tax rate is frozen when the item is assigned.</span></div>
+    </section>
+  </ng-template>
 </section>

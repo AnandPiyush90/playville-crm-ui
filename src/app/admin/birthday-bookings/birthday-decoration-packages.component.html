@@ -1,0 +1,62 @@
+<section class="page-shell">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Birthday booking settings</p>
+      <h2>Decoration packages</h2>
+      <p>Set branch-specific decoration prices. Active packages are available as server-calculated quote lines.</p>
+    </div>
+    <button type="button" class="button secondary" (click)="reset()">New package</button>
+  </header>
+
+  <app-loading-spinner *ngIf="loading"></app-loading-spinner>
+  <p *ngIf="error" class="error-message">{{ error }}</p>
+
+  <div *ngIf="!loading" class="workspace-grid">
+    <form class="panel package-form" [formGroup]="form" (ngSubmit)="save()">
+      <h2>{{ editing ? 'Edit decoration package' : 'Create decoration package' }}</h2>
+      <div class="form-grid">
+        <label>Package code
+          <input formControlName="packageCode" placeholder="BALLOON-CLASSIC" />
+          <small class="error-message" *ngIf="fieldError('packageCode', 'Package code')">{{ fieldError('packageCode', 'Package code') }}</small>
+        </label>
+        <label>Package name
+          <input formControlName="packageName" placeholder="Classic balloon setup" />
+          <small class="error-message" *ngIf="fieldError('packageName', 'Package name')">{{ fieldError('packageName', 'Package name') }}</small>
+        </label>
+        <label>Price (₹)
+          <input type="number" min="0" step="0.01" formControlName="price" />
+          <small class="error-message" *ngIf="fieldError('price', 'Price')">{{ fieldError('price', 'Price') }}</small>
+        </label>
+        <label>Tax rate (%)
+          <input type="number" min="0" step="0.01" formControlName="taxRate" />
+          <small class="error-message" *ngIf="fieldError('taxRate', 'Tax rate')">{{ fieldError('taxRate', 'Tax rate') }}</small>
+        </label>
+      </div>
+      <label>Description
+        <textarea rows="4" formControlName="description" placeholder="What is included in this setup?"></textarea>
+      </label>
+      <label class="checkbox-row"><input type="checkbox" formControlName="active" /> Available for new bookings</label>
+      <div class="form-actions">
+        <button type="button" class="button tertiary" (click)="reset()" [disabled]="saving">Clear</button>
+        <button type="submit" class="button primary" [disabled]="saving">{{ saving ? 'Saving…' : (editing ? 'Save changes' : 'Create package') }}</button>
+      </div>
+    </form>
+
+    <section class="panel package-list">
+      <div class="list-heading"><h2>All branch packages</h2><span>{{ packages.length }} total</span></div>
+      <p *ngIf="!packages.length" class="empty-state">No decoration packages have been configured for this branch.</p>
+      <article *ngFor="let pkg of packages" class="package-row" [class.inactive]="!pkg.active">
+        <div class="package-main">
+          <div class="title-row"><h3>{{ pkg.packageName }}</h3><span class="status" [class.off]="!pkg.active">{{ pkg.active ? 'Active' : 'Inactive' }}</span></div>
+          <p class="code">{{ pkg.packageCode }}</p>
+          <p *ngIf="pkg.description">{{ pkg.description }}</p>
+          <p class="price">₹{{ pkg.price }} <span>+ {{ pkg.taxRate }}% tax</span></p>
+        </div>
+        <div class="row-actions">
+          <button type="button" class="button secondary" (click)="edit(pkg)">Edit</button>
+          <button *ngIf="pkg.active" type="button" class="button danger" (click)="deactivate(pkg)">Deactivate</button>
+        </div>
+      </article>
+    </section>
+  </div>
+</section>

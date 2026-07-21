@@ -20,7 +20,7 @@ export interface AuthResponse {
 interface ApiResponse<T> {
   success: boolean;
   message?: string;
-  data: T;
+  data?: T;
 }
 
 @Injectable({
@@ -35,7 +35,13 @@ export class AuthService {
 
   login(payload: LoginPayload): Observable<AuthResponse> {
     return this.http.post<ApiResponse<AuthResponse>>(`${this.baseUrl}/auth/login`, payload).pipe(
-      map((response) => response.data),
+      map((response) => {
+        if (!response?.success || !response.data?.token) {
+          throw new Error(response?.message || 'Invalid username or password.');
+        }
+
+        return response.data;
+      }),
       tap((response) => {
         if (response?.token) {
           localStorage.setItem(this.tokenKey, response.token);

@@ -1,0 +1,60 @@
+diff --git a/src/main/java/com/playville/crm/dto/birthday/BirthdayRescheduleRequest.java b/src/main/java/com/playville/crm/dto/birthday/BirthdayRescheduleRequest.java
+new file mode 100644
+--- /dev/null
++++ b/src/main/java/com/playville/crm/dto/birthday/BirthdayRescheduleRequest.java
+@@ -0,0 +1,15 @@
++package com.playville.crm.dto.birthday;
++
++import jakarta.validation.constraints.NotNull;
++import lombok.Getter;
++import lombok.Setter;
++import java.time.LocalDate;
++import java.time.LocalTime;
++
++@Getter @Setter
++public class BirthdayRescheduleRequest {
++    @NotNull private LocalDate partyDate;
++    @NotNull private LocalTime partySlotStart;
++}
+diff --git a/src/main/java/com/playville/crm/service/BirthdayBookingService.java b/src/main/java/com/playville/crm/service/BirthdayBookingService.java
+--- a/src/main/java/com/playville/crm/service/BirthdayBookingService.java
++++ b/src/main/java/com/playville/crm/service/BirthdayBookingService.java
+@@ -155,6 +155,25 @@ public class BirthdayBookingService {
+         return toResponse(bookingRepository.save(booking));
+     }
++
++    @Transactional
++    public BirthdayBookingResponse reschedule(Integer id, BirthdayRescheduleRequest request) {
++        BirthdayBooking booking = bookingRepository.findById(id)
++                .orElseThrow(() -> new ResourceNotFoundException("BirthdayBooking", id));
++        if (!booking.getBranch().getId().equals(BranchContext.getBranchId())) throw new BranchAccessDeniedException();
++        if (booking.getStatus() == BirthdayBooking.BookingStatus.Completed || booking.getStatus() == BirthdayBooking.BookingStatus.Cancelled) {
++            throw new BusinessRuleException("BOOKING_NOT_RESCHEDULABLE: Completed or cancelled birthday bookings cannot be rescheduled");
++        }
++        LocalTime slotEnd = request.getPartySlotStart().plusHours(SLOT_HOURS).plusMinutes(SLOT_MINUTES);
++        boolean overlaps = bookingRepository
++                .findByBranchIdAndPartyDateAndPartySlotStartLessThanAndPartySlotEndGreaterThanAndStatusNot(
++                        booking.getBranch().getId(), request.getPartyDate(), slotEnd, request.getPartySlotStart(), BirthdayBooking.BookingStatus.Cancelled)
++                .stream().anyMatch(other -> !other.getId().equals(booking.getId()));
++        if (overlaps) throw new DuplicateResourceException("SLOT_CONFLICT: This time overlaps an active birthday booking");
++        booking.setPartyDate(request.getPartyDate());
++        booking.setPartySlotStart(request.getPartySlotStart());
++        booking.setPartySlotEnd(slotEnd);
++        return toResponse(bookingRepository.save(booking));
++    }
+ 
+     private BirthdayBookingResponse toResponse(BirthdayBooking b) {
+diff --git a/src/main/java/com/playville/crm/controller/BirthdayBookingController.java b/src/main/java/com/playville/crm/controller/BirthdayBookingController.java
+--- a/src/main/java/com/playville/crm/controller/BirthdayBookingController.java
++++ b/src/main/java/com/playville/crm/controller/BirthdayBookingController.java
+@@ -111,6 +111,13 @@ public class BirthdayBookingController {
+                 bookingService.complete(id, request)));
+     }
++
++    @PostMapping("/{id}/reschedule")
++    public ResponseEntity<ApiResponse<BirthdayBookingResponse>> reschedule(@PathVariable Integer id,
++                                                                             @Valid @RequestBody BirthdayRescheduleRequest request) {
++        return ResponseEntity.ok(ApiResponse.success("Birthday booking rescheduled",
++                bookingService.reschedule(id, request)));
++    }
+     @PostMapping("/{id}/invoice")

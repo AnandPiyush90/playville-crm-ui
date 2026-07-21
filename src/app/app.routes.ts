@@ -13,6 +13,19 @@ import { PurchasesComponent } from './admin/purchases/purchases.component';
 import { BranchesComponent } from './admin/branches/branches.component';
 import { StaffComponent } from './admin/staff/staff.component';
 import { BookingsComponent } from './admin/bookings/bookings.component';
+import { EnquiriesComponent } from './admin/enquiries/enquiries.component';
+import { TrialReportsComponent } from './admin/trial-reports/trial-reports.component';
+import { InvoiceWorkspaceComponent } from './admin/invoices/invoice-workspace.component';
+import { InvoiceListComponent } from './admin/invoices/invoice-list.component';
+import { InvoiceDetailComponent } from './admin/invoices/invoice-detail.component';
+import { InventoryListComponent } from './admin/inventory/inventory-list.component';
+import { BirthdayQuoteWorkspaceComponent } from './admin/birthday-bookings/birthday-quote-workspace.component';
+import { BirthdayCalendarComponent } from './admin/birthday-bookings/birthday-calendar.component';
+import { BirthdayBookingDetailComponent } from './admin/birthday-bookings/birthday-booking-detail.component';
+import { BirthdayPolicyComponent } from './admin/birthday-bookings/birthday-policy.component';
+import { BirthdayDecorationPackagesComponent } from './admin/birthday-bookings/birthday-decoration-packages.component';
+import { BirthdayCatalogSettingsComponent } from './admin/birthday-bookings/birthday-catalog-settings.component';
+import { AuditReportComponent } from './admin/audit/audit-report.component';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
@@ -33,7 +46,21 @@ export const routes: Routes = [
       { path: 'branches', component: BranchesComponent },
       { path: 'staff', component: StaffComponent },
       { path: 'bookings', component: BookingsComponent },
+      { path: 'birthday-bookings/new', component: BirthdayQuoteWorkspaceComponent },
+      { path: 'birthday-bookings', component: BirthdayCalendarComponent },
+      { path: 'birthday-enquiries-calendar', component: BirthdayCalendarComponent, data: { enquiryOnly: true } },
+      { path: 'birthday-bookings/:id', component: BirthdayBookingDetailComponent },
+      { path: 'birthday-booking-policy', component: BirthdayPolicyComponent },
+      { path: 'birthday-decoration-packages', component: BirthdayDecorationPackagesComponent },
+      { path: 'birthday-offerings', component: BirthdayCatalogSettingsComponent },
+      { path: 'enquiries', component: EnquiriesComponent },
+      { path: 'trial-reports', component: TrialReportsComponent },
       { path: 'checkin', component: CheckinComponent },
+      { path: 'invoices/new', component: InvoiceWorkspaceComponent },
+      { path: 'invoices', component: InvoiceListComponent },
+      { path: 'invoices/:id', component: InvoiceDetailComponent },
+      { path: 'inventory', component: InventoryListComponent },
+      { path: 'audit-report', component: AuditReportComponent },
     ],
   },
   { path: '**', redirectTo: 'login' },

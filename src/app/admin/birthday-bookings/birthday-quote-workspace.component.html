@@ -1,0 +1,302 @@
+<section class="page-shell birthday-workspace">
+  <div class="page-header">
+    <div>
+      <h2>Birthday booking</h2>
+      <p class="subtitle">
+        Build a server-calculated party quote from the PlayVille package and food menu.
+      </p>
+    </div>
+  </div>
+  <app-loading-spinner
+    *ngIf="loading"
+    label="Loading birthday booking options..."
+  ></app-loading-spinner>
+  <div class="error" *ngIf="!loading && error">{{ error }}</div>
+  <form *ngIf="!loading" [formGroup]="form" (ngSubmit)="calculate()" class="workspace-grid">
+    <div class="sections">
+      <section class="panel">
+        <h3>1. Party and guests</h3>
+        <div class="form-grid">
+          <label
+            >Customer<select formControlName="customerId" (change)="loadCustomerKids()">
+              <option [ngValue]="null">Select customer</option>
+              <option *ngFor="let customer of customers" [ngValue]="customer.id">
+                {{ customer.parentName }} · {{ customer.phoneNumber }}
+              </option></select
+            ><span class="field-error" *ngIf="fieldError('customerId', 'Customer')">{{
+              fieldError('customerId', 'Customer')
+            }}</span></label
+          >
+          <label
+            >Birthday child<select formControlName="kidId">
+              <option [ngValue]="null">Select child</option>
+              <option *ngFor="let kid of selectedCustomer?.kids" [ngValue]="kid.id">
+                {{ kid.kidName
+                }}{{ kid.ageInYears !== undefined ? ' · ' + kid.ageInYears + ' years' : '' }}
+              </option></select
+            ><span class="field-error" *ngIf="fieldError('kidId', 'Birthday child')">{{
+              fieldError('kidId', 'Birthday child')
+            }}</span></label
+          >
+          <label
+            >Date<input type="date" formControlName="partyDate" /><span
+              class="field-error"
+              *ngIf="fieldError('partyDate', 'Date')"
+              >{{ fieldError('partyDate', 'Date') }}</span
+            ></label
+          >
+          <label
+            >Start time<input
+              type="time"
+              formControlName="partySlotStart"
+              (change)="checkSlot()"
+            /><span class="field-error" *ngIf="fieldError('partySlotStart', 'Start time')">{{
+              fieldError('partySlotStart', 'Start time')
+            }}</span></label
+          >
+          <div class="wide" *ngIf="checkingSlot || slotAvailable !== undefined">
+            <span *ngIf="checkingSlot">Checking slot…</span
+            ><span class="field-error" *ngIf="slotAvailable === false"
+              >This 2.5-hour slot overlaps an active birthday booking.</span
+            ><span *ngIf="slotAvailable === true">Slot available</span>
+          </div>
+          <label>Kids<input type="number" min="0" formControlName="kidsCount" /></label>
+          <label>Adults<input type="number" min="0" formControlName="adultsCount" /></label>
+          <label class="wide"
+            >Package<select formControlName="packageId">
+              <option [ngValue]="null">Select package</option>
+              <option *ngFor="let item of packages" [ngValue]="item.id">
+                {{ item.packageName }} · {{ item.basePrice }}
+              </option>
+            </select></label
+          >
+        </div>
+      </section>
+      <section class="panel">
+        <h3>2. Food boxes</h3>
+        <p class="food-hint">The quantity beside each menu item is <strong>per box</strong>. Example: 10 boxes × 1 samosa per box = 10 samosas.</p>
+        <div class="food-columns">
+          <div>
+            <div class="section-title">
+              <strong>Kids box</strong
+              ><label>Boxes<input type="number" min="0" formControlName="kidsBoxCount" /></label>
+            </div>
+            <div class="line-row" *ngFor="let row of kidsFood; let index = index">
+              <select [(ngModel)]="row.catalogItemId" (ngModelChange)="markQuoteDirty()" [ngModelOptions]="{ standalone: true }">
+                <option [ngValue]="null">Select menu item</option>
+                <option *ngFor="let item of foodItems" [ngValue]="item.id">
+                  {{ catalogLabel(item) }}
+                </option></select
+              ><input
+                type="number"
+                min="1"
+                [(ngModel)]="row.quantityPerBox"
+                (ngModelChange)="markQuoteDirty()"
+                [ngModelOptions]="{ standalone: true }"
+                aria-label="Quantity per kids box"
+                title="Quantity per box"
+              /><button
+                class="button tertiary"
+                type="button"
+                (click)="removeFoodRow(kidsFood, index); markQuoteDirty()"
+              >
+                Remove
+              </button>
+            </div>
+            <button class="button tertiary" type="button" (click)="addFoodRow(kidsFood); markQuoteDirty()">
+              Add kids-box item
+            </button>
+          </div>
+          <div>
+            <div class="section-title">
+              <strong>Adults box</strong
+              ><label>Boxes<input type="number" min="0" formControlName="adultsBoxCount" /></label>
+            </div>
+            <div class="line-row" *ngFor="let row of adultsFood; let index = index">
+              <select [(ngModel)]="row.catalogItemId" (ngModelChange)="markQuoteDirty()" [ngModelOptions]="{ standalone: true }">
+                <option [ngValue]="null">Select menu item</option>
+                <option *ngFor="let item of foodItems" [ngValue]="item.id">
+                  {{ catalogLabel(item) }}
+                </option></select
+              ><input
+                type="number"
+                min="1"
+                [(ngModel)]="row.quantityPerBox"
+                (ngModelChange)="markQuoteDirty()"
+                [ngModelOptions]="{ standalone: true }"
+                aria-label="Quantity per adults box"
+                title="Quantity per box"
+              /><button
+                class="button tertiary"
+                type="button"
+                (click)="removeFoodRow(adultsFood, index); markQuoteDirty()"
+              >
+                Remove
+              </button>
+            </div>
+            <button class="button tertiary" type="button" (click)="addFoodRow(adultsFood); markQuoteDirty()">
+              Add adults-box item
+            </button>
+          </div>
+        </div>
+      </section>
+      <section class="panel">
+        <h3>3. Add-ons and extras</h3>
+        <div class="food-columns">
+          <div>
+            <strong>Add-ons</strong>
+            <div class="line-row" *ngFor="let row of addOns; let index = index">
+              <select [(ngModel)]="row.catalogItemId" (ngModelChange)="markQuoteDirty()" [ngModelOptions]="{ standalone: true }">
+                <option [ngValue]="null">Select add-on</option>
+                <option *ngFor="let item of addOnItems" [ngValue]="item.id">
+                  {{ catalogLabel(item) }}
+                </option></select
+              ><input
+                type="number"
+                min="1"
+                [(ngModel)]="row.quantity"
+                (ngModelChange)="markQuoteDirty()"
+                [ngModelOptions]="{ standalone: true }"
+                aria-label="Add-on quantity"
+              /><button
+                class="button tertiary"
+                type="button"
+                (click)="removeSelection(addOns, index); markQuoteDirty()"
+              >
+                Remove
+              </button>
+            </div>
+            <button class="button tertiary" type="button" (click)="addSelection(addOns); markQuoteDirty()">
+              Add add-on
+            </button>
+          </div>
+          <div>
+            <strong>Extras</strong>
+            <div class="line-row" *ngFor="let row of extras; let index = index">
+              <select [(ngModel)]="row.catalogItemId" (ngModelChange)="markQuoteDirty()" [ngModelOptions]="{ standalone: true }">
+                <option [ngValue]="null">Select extra</option>
+                <option *ngFor="let item of extraItems" [ngValue]="item.id">
+                  {{ catalogLabel(item) }}
+                </option></select
+              ><input
+                type="number"
+                min="1"
+                [(ngModel)]="row.quantity"
+                (ngModelChange)="markQuoteDirty()"
+                [ngModelOptions]="{ standalone: true }"
+                aria-label="Extra quantity"
+              /><button
+                class="button tertiary"
+                type="button"
+                (click)="removeSelection(extras, index); markQuoteDirty()"
+              >
+                Remove
+              </button>
+            </div>
+            <button class="button tertiary" type="button" (click)="addSelection(extras); markQuoteDirty()">
+              Add extra
+            </button>
+          </div>
+        </div>
+      </section>
+      <section class="panel">
+        <h3>4. Event brief</h3>
+        <div class="form-grid">
+          <label
+            >Cake requirement (note only)<input
+              formControlName="cakeOption"
+              placeholder="e.g. Eggless chocolate, 2 kg" /></label
+          ><label
+            >Decoration package<select formControlName="decorationPackageId">
+              <option [ngValue]="null">No priced decoration</option>
+              <option *ngFor="let decoration of decorationPackages" [ngValue]="decoration.id">
+                {{ decoration.packageName }} · {{ decoration.price }}
+              </option>
+            </select></label
+          ><label
+            >Decoration / theme notes<input
+              formControlName="decorationTheme"
+              placeholder="e.g. Unicorn pastel theme" /></label
+          ><label class="wide"
+            >Operations notes<textarea
+              rows="3"
+              formControlName="operationalNotes"
+              placeholder="Host, special instructions, setup or allergy notes"
+            ></textarea>
+          </label>
+        </div>
+      </section>
+      <section class="panel">
+        <h3>5. Advance payment</h3>
+        <div class="form-grid">
+          <label
+            >Advance received<input type="number" min="0" formControlName="advancePaid" /></label
+          ><label
+            >Payment mode<select formControlName="paymentMode">
+              <option value="Cash">Cash</option>
+              <option value="UPI">UPI</option>
+              <option value="Card">Card</option>
+              <option value="Online">Online</option>
+            </select></label
+          ><label class="wide"
+            >Payment reference<input
+              formControlName="paymentReference"
+              placeholder="UPI / card / online reference"
+          /></label>
+        </div>
+      </section>
+      <div class="actions">
+        <button class="button secondary" type="submit" [disabled]="calculating">
+          {{ calculating ? 'Calculating…' : 'Calculate quote' }}</button
+        ><button
+          class="button primary"
+          type="button"
+          (click)="saveEnquiry()"
+          [disabled]="!quote || quoteOutOfDate || saving"
+        >
+          {{ saving ? 'Saving…' : 'Save enquiry' }}</button
+        ><button
+          class="button primary"
+          type="button"
+          *ngIf="savedBookingId && !invoice"
+          (click)="issueInvoice()"
+          [disabled]="issuingInvoice"
+        >
+          {{ issuingInvoice ? 'Issuing…' : 'Issue invoice' }}</button
+        ><button class="button tertiary" type="button" *ngIf="invoice" (click)="openInvoice()">
+          Open / download invoice</button
+        ><button class="button tertiary" type="button" *ngIf="invoice" (click)="shareInvoice()">
+          Share invoice
+        </button>
+      </div>
+    </div>
+    <aside class="panel quote-panel">
+      <h3>Quote summary</h3>
+      <p class="subtitle" *ngIf="!quote">Select party details and calculate to see the quote.</p>
+      <ng-container *ngIf="quote"
+        ><p>
+          <strong>{{ quote.packageName }}</strong
+          ><br /><span
+            >{{ quote.includedKids }} kids and {{ quote.includedAdults }} adults included</span
+          >
+        </p>
+        <p class="guest-note" *ngIf="quote.extraKids || quote.extraAdults">
+          {{ quote.extraKids }} extra kids · {{ quote.extraAdults }} extra adults
+        </p>
+        <p class="field-error" *ngIf="quoteOutOfDate">Pricing inputs changed. Recalculate the quote before saving.</p>
+        <div class="quote-line" *ngFor="let line of quote.lines">
+          <span
+            >{{ line.description }} <small>× {{ line.quantity }}</small></span
+          ><strong>{{ line.lineTotal }}</strong>
+        </div>
+        <div class="quote-total">
+          <span>Subtotal</span><strong>{{ quote.subtotal }}</strong
+          ><span>Tax</span><strong>{{ quote.taxTotal }}</strong
+          ><span>Grand total</span><strong>{{ quote.grandTotal }}</strong
+          ><span>Advance received</span><strong>{{ advanceForQuote }}</strong
+          ><span>Pending after advance</span><strong>{{ pendingAfterAdvance }}</strong>
+        </div></ng-container
+      >
+    </aside>
+  </form>
+</section>

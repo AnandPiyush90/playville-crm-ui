@@ -24,9 +24,9 @@
     </ul>
 
     <form [formGroup]="form" (ngSubmit)="addKid()" class="grid">
-      <label>Child name<input formControlName="kidName" /></label>
-      <label>Date of birth<input type="date" formControlName="dob" /></label>
-      <label>Gender<select formControlName="gender"><option>Male</option><option>Female</option><option>Other</option></select></label>
+      <label>Child name<input formControlName="kidName" /><span class="field-error" *ngIf="fieldError('kidName', 'Child name')">{{ fieldError('kidName', 'Child name') }}</span></label>
+      <label>Date of birth<input type="date" formControlName="dob" /><span class="field-error" *ngIf="fieldError('dob', 'Date of birth')">{{ fieldError('dob', 'Date of birth') }}</span></label>
+      <label>Gender<select formControlName="gender"><option>Male</option><option>Female</option><option>Other</option></select><span class="field-error" *ngIf="fieldError('gender', 'Gender')">{{ fieldError('gender', 'Gender') }}</span></label>
       <label>Notes<input formControlName="specialNotes" /></label>
       <button class="button primary" type="submit" [disabled]="form.invalid">Add kid</button>
     </form>

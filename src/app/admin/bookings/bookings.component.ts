@@ -5,6 +5,7 @@ import { CrmApiService } from '../crm-api.service';
 import { CustomerDto, CustomerService, CustomerSummaryDto } from '../../customer.service';
 import { ToastService } from '../../toast/toast.service';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
+import { apiErrorMessage, controlError, optionalPhoneValidator } from '../../shared/form-validation';
 
 @Component({
   selector: 'app-bookings',
@@ -31,12 +32,12 @@ export class BookingsComponent implements OnInit {
     kidId: [null as number | null, Validators.required],
     partyDate: ['', Validators.required],
     partySlotStart: ['', Validators.required],
-    expectedGuests: [0],
+    expectedGuests: [0, Validators.min(0)],
     cakeOption: [''],
-    foodBoxesCount: [0],
-    baseAmount: [0],
-    discountPct: [0],
-    advancePaid: [0],
+    foodBoxesCount: [0, Validators.min(0)],
+    baseAmount: [0, Validators.min(0)],
+    discountPct: [0, Validators.min(0)],
+    advancePaid: [0, Validators.min(0)],
     paymentMode: ['UPI'],
     paymentReference: [''],
     notes: [''],
@@ -45,15 +46,15 @@ export class BookingsComponent implements OnInit {
   tripForm = this.fb.group({
     schoolName: ['', Validators.required],
     contactPerson: [''],
-    contactPhone: [''],
-    contactEmail: [''],
+    contactPhone: ['', optionalPhoneValidator],
+    contactEmail: ['', Validators.email],
     tripDate: ['', Validators.required],
     slotStart: ['', Validators.required],
     slotEnd: ['', Validators.required],
-    expectedKids: [0],
-    pricePerKid: [0],
-    totalAmount: [0],
-    advancePaid: [0],
+    expectedKids: [0, Validators.min(0)],
+    pricePerKid: [0, Validators.min(0)],
+    totalAmount: [0, Validators.min(0)],
+    advancePaid: [0, Validators.min(0)],
     paymentMode: ['UPI'],
     paymentReference: [''],
     notes: [''],
@@ -147,7 +148,10 @@ export class BookingsComponent implements OnInit {
   }
 
   createBirthday() {
-    if (this.birthdayForm.invalid) return;
+    if (this.birthdayForm.invalid) {
+      this.birthdayForm.markAllAsTouched();
+      return;
+    }
     const raw = this.birthdayForm.getRawValue();
     this.api.createBirthdayBooking({
       customerId: Number(raw.customerId),
@@ -170,20 +174,31 @@ export class BookingsComponent implements OnInit {
         this.selectedCustomer = undefined;
         this.loadBirthdayBookings();
       },
-      error: (err) => this.toast.error(err?.message || 'Unable to create birthday booking'),
+      error: (err) => this.toast.error(apiErrorMessage(err, 'Unable to create birthday booking')),
     });
   }
 
   createTrip() {
-    if (this.tripForm.invalid) return;
+    if (this.tripForm.invalid) {
+      this.tripForm.markAllAsTouched();
+      return;
+    }
     this.api.createSchoolTrip(this.tripForm.getRawValue() as any).subscribe({
       next: () => {
         this.toast.success('School trip created');
         this.tripForm.reset({ paymentMode: 'UPI' });
         this.loadSchoolTrips();
       },
-      error: (err) => this.toast.error(err?.message || 'Unable to create school trip'),
+      error: (err) => this.toast.error(apiErrorMessage(err, 'Unable to create school trip')),
     });
+  }
+
+  birthdayFieldError(name: string, label: string): string {
+    return controlError(this.birthdayForm.get(name), label);
+  }
+
+  tripFieldError(name: string, label: string): string {
+    return controlError(this.tripForm.get(name), label);
   }
 
   updateBirthdayStatus(row: any) {

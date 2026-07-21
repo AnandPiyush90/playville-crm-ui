@@ -1,51 +1,74 @@
 <section class="page-shell">
   <div class="page-header">
     <div>
-      <h2>Onboard Customer</h2>
-      <p class="subtitle">Create a new customer record for the current branch.</p>
+      <h2>Customer onboarding</h2>
+      <p class="subtitle">Capture the family and choose what should happen next at the front desk.</p>
     </div>
   </div>
 
   <form [formGroup]="form" (ngSubmit)="submit()" class="form-shell">
-    <div class="form-row">
-      <label>
-        Parent name
-        <input type="text" formControlName="parentName" />
-      </label>
-      <label>
-        Phone number
-        <input type="text" formControlName="phoneNumber" />
-      </label>
-    </div>
+    <fieldset class="form-section">
+      <legend>Guardian details</legend>
+      <div class="form-row">
+        <label>Parent name<input type="text" formControlName="parentName" /><span class="field-error" *ngIf="fieldError('parentName', 'Parent name')">{{ fieldError('parentName', 'Parent name') }}</span></label>
+        <label>Phone number<input type="tel" formControlName="phoneNumber" placeholder="+14155552671 or 9876543210" /><span class="field-error" *ngIf="fieldError('phoneNumber', 'Phone number')">{{ fieldError('phoneNumber', 'Phone number') }}</span></label>
+      </div>
+      <div class="form-row">
+        <label>Email<input type="email" formControlName="email" /><span class="field-error" *ngIf="fieldError('email', 'Email')">{{ fieldError('email', 'Email') }}</span></label>
+        <label>Lead source
+          <select formControlName="leadSource">
+            <option value="">Select</option><option value="Walk_in">Walk in</option><option value="Google">Google</option>
+            <option value="Instagram">Instagram</option><option value="Facebook">Facebook</option>
+            <option value="Friend_Referral">Friend referral</option><option value="School">School</option><option value="Other">Other</option>
+          </select>
+        </label>
+      </div>
+      <div class="form-row">
+        <label>Emergency contact name<input type="text" formControlName="emergencyContactName" /></label>
+        <label>Emergency contact phone<input type="tel" formControlName="emergencyContactPhone" placeholder="+14155552671 or 9876543210" /><span class="field-error" *ngIf="fieldError('emergencyContactPhone', 'Emergency contact phone')">{{ fieldError('emergencyContactPhone', 'Emergency contact phone') }}</span></label>
+      </div>
+    </fieldset>
 
-    <div class="form-row">
-      <label>
-        Email
-        <input type="email" formControlName="email" />
-      </label>
-      <label>
-        Lead source
-        <select formControlName="leadSource">
-          <option value="">Select</option>
-          <option value="Walk_in">Walk in</option>
-          <option value="Google">Google</option>
-          <option value="Instagram">Instagram</option>
-          <option value="Facebook">Facebook</option>
-          <option value="Friend_Referral">Friend referral</option>
-          <option value="School">School</option>
-          <option value="Other">Other</option>
-        </select>
-      </label>
-    </div>
+    <fieldset class="form-section" formArrayName="kids">
+      <div class="section-heading">
+        <legend>Children</legend>
+        <button class="button tertiary" type="button" (click)="addKid()">Add another child</button>
+      </div>
+      <div class="kid-entry" *ngFor="let kid of kids.controls; let i = index" [formGroupName]="i">
+        <div class="kid-heading"><strong>Child {{ i + 1 }}</strong><button class="button tertiary" type="button" (click)="removeKid(i)" [disabled]="kids.length === 1">Remove</button></div>
+        <div class="form-row">
+          <label>Child name<input type="text" formControlName="kidName" /><span class="field-error" *ngIf="kidError(i, 'kidName', 'Child name')">{{ kidError(i, 'kidName', 'Child name') }}</span></label>
+          <label>Date of birth<input type="date" formControlName="dob" /><span class="field-error" *ngIf="kidError(i, 'dob', 'Date of birth')">{{ kidError(i, 'dob', 'Date of birth') }}</span></label>
+        </div>
+        <div class="form-row">
+          <label>Gender<select formControlName="gender"><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select><span class="field-error" *ngIf="kidError(i, 'gender', 'Gender')">{{ kidError(i, 'gender', 'Gender') }}</span></label>
+          <label>Safety or medical notes<textarea rows="2" formControlName="specialNotes"></textarea></label>
+        </div>
+      </div>
+    </fieldset>
 
-    <label class="checkbox-row">
-      <input type="checkbox" formControlName="disclaimerAccepted" />
-      <span>I confirm the customer disclaimer.</span>
-    </label>
+    <fieldset class="form-section">
+      <legend>Visit purpose</legend>
+      <div class="purpose-options">
+        <label class="purpose-option"><input type="radio" formControlName="visitPurpose" value="COMPLIMENTARY_TRIAL" /><span><strong>Complimentary first visit</strong><small>Issue a controlled trial, then go to check-in.</small></span></label>
+        <label class="purpose-option"><input type="radio" formControlName="visitPurpose" value="BUY_PACKAGE_NOW" /><span><strong>Buy a package now</strong><small>Create the family, then continue to purchase.</small></span></label>
+        <label class="purpose-option"><input type="radio" formControlName="visitPurpose" value="REGISTRATION_ONLY" /><span><strong>Registration only</strong><small>Save the family record without starting a visit.</small></span></label>
+      </div>
+      <div class="form-row" *ngIf="visitPurpose === 'COMPLIMENTARY_TRIAL'">
+        <label>Trial campaign code<input type="text" formControlName="trialCampaignCode" /></label>
+        <label>Front-desk notes<textarea rows="2" formControlName="trialNotes"></textarea></label>
+      </div>
+    </fieldset>
+
+    <label class="checkbox-row"><input type="checkbox" formControlName="disclaimerAccepted" /><span>I confirm the customer disclaimer.</span></label>
+    <label class="checkbox-row"><input type="checkbox" formControlName="marketingConsent" /><span>The guardian agrees to receive marketing communications.</span></label>
 
     <div class="action-row">
       <button class="button primary" type="submit" [disabled]="loading || form.invalid">
-        {{ loading ? 'Creating...' : 'Create customer' }}
+        {{ loading ? 'Saving...' : (visitPurpose === 'COMPLIMENTARY_TRIAL' ? 'Save and continue to check-in' : 'Save customer') }}
+      </button>
+      <button class="button secondary" type="button" *ngIf="duplicateCustomerId" (click)="openExistingCustomer()">
+        Open existing customer
       </button>
       <span class="status" *ngIf="error">{{ error }}</span>
     </div>

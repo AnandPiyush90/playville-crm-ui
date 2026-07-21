@@ -1,0 +1,16 @@
+diff --git a/src/main/java/com/playville/crm/service/BirthdayBookingService.java b/src/main/java/com/playville/crm/service/BirthdayBookingService.java
+--- a/src/main/java/com/playville/crm/service/BirthdayBookingService.java
++++ b/src/main/java/com/playville/crm/service/BirthdayBookingService.java
+@@ -49,10 +49,3 @@ public class BirthdayBookingService {
+         if (!kid.getCustomer().getId().equals(customer.getId()))
+             throw new BusinessRuleException(
+                     "Kid does not belong to this customer");
+-
+-        // Slot conflict guard
+-        bookingRepository.findByBranchIdAndPartyDateAndPartySlotStart(
+-                branchId, req.getPartyDate(), req.getPartySlotStart())
+-                .ifPresent(b -> { throw new DuplicateResourceException(
+-                        "Slot already booked at "
+-                        + req.getPartySlotStart()
+-                        + " on " + req.getPartyDate()); });
+ 

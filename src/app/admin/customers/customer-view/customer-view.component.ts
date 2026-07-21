@@ -1,9 +1,10 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { CustomerService, CustomerDto, CreateKidRequest, KidDto } from '../../../customer.service';
+import { CustomerService, CustomerDto, CreateKidRequest, CustomerEntitlement, KidDto } from '../../../customer.service';
 import { ToastService } from '../../../toast/toast.service';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { apiErrorMessage, controlError } from '../../../shared/form-validation';
 
 @Component({
   selector: 'app-customer-view',
@@ -15,7 +16,9 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 export class CustomerViewComponent implements OnInit {
   customer?: CustomerDto;
   loading = false;
+  entitlementsLoading = false;
   error = '';
+  entitlements: CustomerEntitlement[] = [];
   kidForm: FormGroup;
 
   constructor(
@@ -48,6 +51,7 @@ export class CustomerViewComponent implements OnInit {
       next: (customer: CustomerDto) => {
         this.customer = customer;
         this.loading = false;
+        this.loadEntitlements(customer.id);
       },
       error: (err: any) => {
         this.loading = false;
@@ -57,7 +61,10 @@ export class CustomerViewComponent implements OnInit {
   }
 
   addKid() {
-    if (!this.customer || this.kidForm.invalid) return;
+    if (!this.customer || this.kidForm.invalid) {
+      this.kidForm.markAllAsTouched();
+      return;
+    }
     const payload = this.kidForm.getRawValue() as CreateKidRequest;
     this.svc.addKid(this.customer.id, payload).subscribe({
       next: (kid: KidDto) => {
@@ -66,15 +73,42 @@ export class CustomerViewComponent implements OnInit {
         this.kidForm.reset({ gender: 'Male' });
       },
       error: (err: any) => {
-        this.toast.error(err?.message || 'Failed to add kid');
+        this.toast.error(apiErrorMessage(err, 'Failed to add kid'));
       },
     });
+  }
+
+  kidFieldError(name: string, label: string): string {
+    return controlError(this.kidForm.get(name), label);
   }
 
   edit() {
     if (this.customer) {
       this.router.navigate(['/admin/customers', this.customer.id, 'edit']);
     }
+  }
+
+  private loadEntitlements(customerId: number) {
+    this.entitlementsLoading = true;
+    this.svc.getCustomerEntitlements(customerId, 'ACTIVE').subscribe({
+      next: (entitlements) => {
+        this.entitlements = Array.isArray(entitlements) ? entitlements : [];
+        this.entitlementsLoading = false;
+      },
+      error: () => {
+        // The entitlement APIs are additive and may not be deployed during the transition.
+        this.entitlements = [];
+        this.entitlementsLoading = false;
+      },
+    });
+  }
+
+  lifecycleLabel() {
+    return (this.customer?.lifecycleStatus || 'REGISTERED').replace(/_/g, ' ');
+  }
+
+  entitlementLabel(entitlement: CustomerEntitlement) {
+    return entitlement.type.replace(/_/g, ' ');
   }
 
   purchasePackage() {

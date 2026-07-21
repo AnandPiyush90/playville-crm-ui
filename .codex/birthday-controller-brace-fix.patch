@@ -1,0 +1,7 @@
+diff --git a/src/main/java/com/playville/crm/controller/BirthdayBookingController.java b/src/main/java/com/playville/crm/controller/BirthdayBookingController.java
+--- a/src/main/java/com/playville/crm/controller/BirthdayBookingController.java
++++ b/src/main/java/com/playville/crm/controller/BirthdayBookingController.java
+@@ -90,1 +90,0 @@
+-}
+@@ -108,0 +108,1 @@
++}

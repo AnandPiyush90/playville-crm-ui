@@ -1,0 +1,133 @@
+<section class="page-shell">
+  <div class="page-header">
+    <div>
+      <h2>Inventory</h2>
+      <p class="subtitle">Branch stock availability, reorder alerts, and expiry visibility.</p>
+    </div>
+    <div class="header-actions"><button *ngIf="canManageProducts" class="button secondary" type="button" (click)="openSection('products')">Products</button><button class="button secondary" type="button" (click)="openSection('stock')">Stock</button><button class="button secondary" type="button" (click)="openSection('suppliers')">Suppliers</button><button class="button secondary" type="button" (click)="openSection('receipts')">Receipts</button><button class="button secondary" type="button" (click)="openSection('transfers')">Transfers</button></div>
+  </div>
+
+  <div class="notice" *ngIf="notice">{{ notice }}</div>
+  <div class="error" *ngIf="error" role="alert">{{ error }}</div>
+  <section class="panel supplier-panel" *ngIf="section === 'products'">
+    <section class="category-manager">
+      <div class="section-heading"><div><h3>Product categories</h3><p class="subtitle">Categories organize the item selector shown to branch staff during checkout.</p></div></div>
+      <div class="filters">
+        <label>Category code *<input [(ngModel)]="categoryForm.categoryCode" placeholder="BEVERAGES" /></label>
+        <label>Category name *<input [(ngModel)]="categoryForm.categoryName" placeholder="Beverages" /></label>
+        <label>Parent category<select [(ngModel)]="categoryForm.parentId"><option [ngValue]="null">No parent</option><option *ngFor="let category of activeCategories" [ngValue]="category.id" [disabled]="category.id === categoryForm.id">{{ category.categoryName }}</option></select></label>
+        <label>Display order<input type="number" min="0" [(ngModel)]="categoryForm.displayOrder" /></label>
+        <div class="header-actions"><button class="button primary" type="button" (click)="saveCategory()" [disabled]="saving">{{ categoryForm.id ? 'Update category' : 'Create category' }}</button><button *ngIf="categoryForm.id" class="button secondary" type="button" (click)="resetCategory()">Cancel</button></div>
+      </div>
+      <div class="empty-guidance" *ngIf="!categories.length">No categories exist yet. Create the first category above; it will immediately appear in the product form.</div>
+      <div class="table-wrap" *ngIf="categories.length"><table class="data-table category-table"><thead><tr><th>Code</th><th>Name</th><th>Order</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr *ngFor="let category of categories"><td>{{ category.categoryCode }}</td><td><strong>{{ category.categoryName }}</strong></td><td>{{ category.displayOrder || 0 }}</td><td><span class="state" [class.alert]="!category.active">{{ category.active ? 'Active' : 'Inactive' }}</span></td><td><button class="button secondary" type="button" (click)="editCategory(category)">Edit</button> <button class="button tertiary" type="button" (click)="toggleCategory(category)">{{ category.active ? 'Deactivate' : 'Reactivate' }}</button></td></tr></tbody></table></div>
+    </section>
+    <div class="section-heading"><div><h3>{{ productForm.id ? 'Edit product' : 'New visit-sale product' }}</h3><p class="subtitle">Create snacks, beverages and merchandise once, then make each SKU available for this branch.</p></div></div>
+    <div class="filters product-fields">
+      <label>Product code *<input [(ngModel)]="productForm.productCode" [disabled]="!!productForm.id" placeholder="COFFEE" /></label>
+      <label>Product name *<input [(ngModel)]="productForm.productName" placeholder="Hot coffee" /></label>
+      <label>Category *<select [(ngModel)]="productForm.categoryId"><option [ngValue]="null">Select category</option><option *ngFor="let category of activeCategories" [ngValue]="category.id">{{ category.categoryName }}</option></select><small *ngIf="!activeCategories.length">Create an active category above first.</small></label>
+      <label>Description<input [(ngModel)]="productForm.description" /></label>
+      <fieldset class="stock-policy wide" role="radiogroup" aria-label="Stock management policy">
+        <legend>How should this item be managed? *</legend>
+        <button class="policy-option" type="button" role="radio" [attr.aria-checked]="productForm.trackInventory === true" [class.selected]="productForm.trackInventory === true" (click)="setStockPolicy(true)"><span class="policy-indicator" aria-hidden="true"></span><span><strong>Track stock</strong><small>Use for bottles, packets, socks and merchandise. Checkout requires available branch quantity.</small></span></button>
+        <button class="policy-option" type="button" role="radio" [attr.aria-checked]="productForm.trackInventory === false" [class.selected]="productForm.trackInventory === false" (click)="setStockPolicy(false)"><span class="policy-indicator" aria-hidden="true"></span><span><strong>Non-stock sale item</strong><small>Use for prepared coffee, tea or services sold by quantity. Always selectable; no stock deduction.</small></span></button>
+      </fieldset>
+    </div>
+    <div class="sku-editor" *ngFor="let sku of productForm.skus; let index = index">
+      <div class="section-heading"><strong>SKU {{ index + 1 }}</strong><button *ngIf="!productForm.id && productForm.skus.length > 1" class="button tertiary" type="button" (click)="removeSku(index)">Remove SKU</button></div>
+      <div class="filters">
+        <label>SKU code *<input [(ngModel)]="sku.skuCode" /></label><label>Barcode<input [(ngModel)]="sku.barcode" /></label>
+        <label>Unit<select [(ngModel)]="sku.unitOfMeasure"><option>PIECE</option><option>BOTTLE</option><option>PACK</option><option>PAIR</option></select></label>
+        <label>Base sale price *<input type="number" min="0" step="0.01" [(ngModel)]="sku.defaultSalePrice" /></label>
+        <label>Cost price<input type="number" min="0" step="0.01" [(ngModel)]="sku.defaultCostPrice" /></label>
+        <label>GST profile<select [(ngModel)]="sku.taxProfileId"><option [ngValue]="null">No GST</option><option *ngFor="let tax of taxProfiles" [ngValue]="tax.id">{{ tax.taxName }} ({{ tax.ratePercent }}%)</option></select></label>
+        <label>Branch sale price<input type="number" min="0" step="0.01" [(ngModel)]="sku.branchSalePrice" placeholder="Uses base price" /></label>
+        <label *ngIf="!productForm.id && productForm.trackInventory && !sku.hasExpiry">Opening stock<input type="number" min="0" step="0.001" [(ngModel)]="sku.openingStock" placeholder="0" /><small>Current usable quantity at this branch.</small></label>
+        <small *ngIf="!productForm.id && productForm.trackInventory && sku.hasExpiry">Add expiry-tracked opening stock from Receipts so batch and expiry details are captured.</small>
+        <label class="checkbox-label" *ngIf="productForm.trackInventory"><input type="checkbox" [(ngModel)]="sku.hasExpiry" /> Expiry tracked</label>
+        <label class="checkbox-label"><input type="checkbox" [(ngModel)]="sku.active" /> SKU active</label>
+        <label class="checkbox-label"><input type="checkbox" [(ngModel)]="sku.branchAvailable" /> Available at branch</label>
+      </div>
+    </div>
+    <div class="setup-guidance" *ngIf="!productForm.id"><strong>{{ productForm.trackInventory ? 'Stock-tracked workflow' : 'Non-stock workflow' }}</strong><span>{{ productForm.trackInventory ? 'Enter opening stock now, or receive stock later from the Receipts screen.' : 'No opening stock is needed. Once saved, the item appears in the visit-item selector after refresh.' }}</span></div>
+    <div class="header-actions"><button *ngIf="!productForm.id" class="button secondary" type="button" (click)="addSku()">Add another SKU</button><button class="button primary" type="button" (click)="saveProduct()" [disabled]="saving">{{ saving ? 'Saving...' : 'Save product' }}</button><button *ngIf="productForm.id" class="button secondary" type="button" (click)="resetProduct()">Cancel edit</button></div>
+
+    <div class="filters"><label>Search products<input type="search" [(ngModel)]="productSearch" (keyup.enter)="loadProducts()" /></label><button class="button secondary" type="button" (click)="loadProducts()">Search</button></div>
+    <app-loading-spinner *ngIf="loading" label="Loading products..."></app-loading-spinner>
+    <div class="table-wrap" *ngIf="products.length"><table class="data-table"><thead><tr><th>Product</th><th>Category</th><th>SKUs</th><th>Checkout readiness</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr *ngFor="let product of products"><td><strong>{{ product.productName }}</strong><small>{{ product.productCode }}</small></td><td>{{ product.categoryName }}</td><td><div *ngFor="let sku of product.skus"><strong>{{ sku.skuCode }}</strong> · {{ sku.salePrice | currency:'INR' }} · {{ sku.availableQuantity || 0 }} available</div></td><td>{{ product.trackInventory ? 'Requires positive branch stock' : 'Not stock tracked' }}</td><td><span class="state" [class.alert]="!product.active">{{ product.active ? 'Active' : 'Inactive' }}</span></td><td><button class="button secondary" type="button" (click)="editProduct(product)">Edit</button> <button class="button tertiary" type="button" (click)="toggleProduct(product)">{{ product.active ? 'Deactivate' : 'Reactivate' }}</button></td></tr></tbody></table></div>
+  </section>
+  <section class="panel supplier-panel" *ngIf="showSuppliers">
+    <h3>{{ supplierForm.id ? 'Edit supplier' : 'New supplier' }}</h3>
+    <div class="filters"><label>Name<input [(ngModel)]="supplierForm.supplierName" /></label><label>Phone<input [(ngModel)]="supplierForm.phone" /></label><label>Email<input type="email" [(ngModel)]="supplierForm.email" /></label><label>Tax number<input [(ngModel)]="supplierForm.taxNumber" /></label><div class="header-actions"><button class="button primary" (click)="saveSupplier()" [disabled]="saving">Save</button><button class="button secondary" *ngIf="supplierForm.id" (click)="resetSupplier()">Cancel</button></div></div>
+    <div class="table-wrap" *ngIf="suppliers.length"><table class="data-table"><thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr *ngFor="let supplier of suppliers"><td>{{ supplier.supplierName }}</td><td>{{ supplier.phone || '-' }}</td><td>{{ supplier.email || '-' }}</td><td>{{ supplier.active ? 'Active' : 'Inactive' }}</td><td><button class="button secondary" (click)="editSupplier(supplier)">Edit</button> <button class="button tertiary" (click)="toggleSupplier(supplier)">{{ supplier.active ? 'Deactivate' : 'Reactivate' }}</button></td></tr></tbody></table></div>
+  </section>
+
+  <section class="panel" *ngIf="section === 'stock'">
+    <h3>Stock adjustment</h3><div class="filters"><label>SKU *<select [(ngModel)]="adjustmentForm.skuId"><option [ngValue]="null">Select product / SKU</option><option *ngFor="let sku of inventorySkus" [ngValue]="sku.id">{{ sku.label }} · {{ sku.available }} available</option></select></label><label>Operation<select [(ngModel)]="adjustmentForm.movementType"><option>OPENING_STOCK</option><option>ADJUSTMENT_IN</option><option>ADJUSTMENT_OUT</option><option>WASTAGE</option><option>EXPIRY</option></select></label><label>Quantity<input type="number" min="0.001" step="0.001" [(ngModel)]="adjustmentForm.quantity" /></label><label>Batch ID (if required)<input type="number" min="1" [(ngModel)]="adjustmentForm.batchId" /></label><label>Reason<input [(ngModel)]="adjustmentForm.reasonCode" /></label><label>Notes<input [(ngModel)]="adjustmentForm.notes" /></label><button class="button primary" (click)="saveAdjustment()" [disabled]="saving">Record adjustment</button></div>
+  </section>
+  <section class="panel filters" aria-label="Inventory filters" *ngIf="section === 'stock'">
+    <label>
+      Search
+      <input type="search" [(ngModel)]="search" (keyup.enter)="load()" placeholder="SKU or product" />
+    </label>
+    <label>
+      Category
+      <input type="number" min="1" [(ngModel)]="category" (keyup.enter)="load()" placeholder="Category ID" />
+    </label>
+    <label>
+      Expiry window (days)
+      <input type="number" min="0" [(ngModel)]="expiryDays" (keyup.enter)="load()" />
+    </label>
+    <label class="checkbox-label">
+      <input type="checkbox" [(ngModel)]="lowStock" />
+      Low stock only
+    </label>
+    <button class="button primary" type="button" (click)="load()" [disabled]="loading">Apply filters</button>
+  </section>
+
+  <ng-container *ngIf="section === 'stock'"><app-loading-spinner *ngIf="loading" label="Loading inventory..."></app-loading-spinner>
+  <div class="loading" *ngIf="!loading && !error && rows.length === 0">No inventory matches these filters.</div>
+
+  <div class="table-wrap" *ngIf="rows.length">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>SKU</th>
+          <th>Product</th>
+          <th>Category</th>
+          <th>On hand</th>
+          <th>Reserved</th>
+          <th>Available</th>
+          <th>Reorder level</th>
+          <th>Nearest expiry</th>
+          <th>State</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let row of rows">
+          <td><strong>{{ row.skuCode || ('#' + row.skuId) }}</strong></td>
+          <td>{{ row.productName || '-' }}<small *ngIf="row.variantLabel">{{ row.variantLabel }}</small></td>
+          <td>{{ row.categoryName || '-' }}</td>
+          <td>{{ row.onHand ?? 0 }}</td>
+          <td>{{ row.reserved ?? 0 }}</td>
+          <td>{{ row.available ?? 0 }}</td>
+          <td>{{ row.reorderLevel ?? '-' }}</td>
+          <td>{{ row.nearestExpiry || '-' }}</td>
+          <td><span class="state" [class.alert]="state(row) !== 'Available'">{{ state(row) }}</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div></ng-container>
+
+  <section class="panel supplier-panel" *ngIf="section === 'receipts'">
+    <h3>Receive stock</h3><div class="filters"><label>Supplier<select [(ngModel)]="receiptForm.supplierId"><option [ngValue]="null">No supplier</option><option *ngFor="let supplier of suppliers" [ngValue]="supplier.id">{{ supplier.supplierName }}</option></select></label><label>Invoice reference<input [(ngModel)]="receiptForm.supplierInvoiceReference" /></label><label>SKU *<select [(ngModel)]="receiptForm.skuId"><option [ngValue]="null">Select product / SKU</option><option *ngFor="let sku of inventorySkus" [ngValue]="sku.id">{{ sku.label }} · {{ sku.available }} available</option></select></label><label>Quantity<input type="number" min="0.001" step="0.001" [(ngModel)]="receiptForm.quantity" /></label><label>Unit cost<input type="number" min="0" step="0.01" [(ngModel)]="receiptForm.unitCost" /></label><label>Batch number<input [(ngModel)]="receiptForm.batchNumber" /></label><label>Expiry<input type="date" [(ngModel)]="receiptForm.expiresOn" /></label><label>Notes<input [(ngModel)]="receiptForm.notes" /></label><button class="button primary" (click)="saveReceipt()" [disabled]="saving">Record receipt</button></div>
+    <app-loading-spinner *ngIf="loading" label="Loading receipts..."></app-loading-spinner><div class="table-wrap" *ngIf="receipts.length"><table class="data-table"><thead><tr><th>ID</th><th>Received</th><th>Supplier</th><th>Invoice</th><th>Batches</th><th>Notes</th></tr></thead><tbody><tr *ngFor="let receipt of receipts"><td>#{{ receipt.id }}</td><td>{{ receipt.receivedAt | date:'medium' }}</td><td>{{ receipt.supplierName || '-' }}</td><td>{{ receipt.supplierInvoiceReference || '-' }}</td><td>{{ receipt.batchIds.join(', ') || '-' }}</td><td>{{ receipt.notes || '-' }}</td></tr></tbody></table></div>
+  </section>
+
+  <section class="panel supplier-panel" *ngIf="section === 'transfers'">
+    <h3>{{ transferForm.id ? 'Edit transfer draft' : 'New transfer draft' }}</h3><div class="filters"><label>Destination branch ID<input type="number" min="1" [(ngModel)]="transferForm.destinationBranchId" /></label><label>SKU *<select [(ngModel)]="transferForm.skuId"><option [ngValue]="null">Select product / SKU</option><option *ngFor="let sku of inventorySkus" [ngValue]="sku.id">{{ sku.label }} · {{ sku.available }} available</option></select></label><label>Batch ID (if required)<input type="number" min="1" [(ngModel)]="transferForm.batchId" /></label><label>Quantity<input type="number" min="0.001" step="0.001" [(ngModel)]="transferForm.quantity" /></label><label>Notes<input [(ngModel)]="transferForm.notes" /></label><div class="header-actions"><button class="button primary" (click)="saveTransfer()" [disabled]="saving">Save draft</button><button class="button secondary" *ngIf="transferForm.id" (click)="resetTransfer()">Cancel</button></div></div>
+    <label>Status filter<select [(ngModel)]="transferStatus" (change)="loadTransfers()"><option value="">All</option><option>DRAFT</option><option>DISPATCHED</option><option>RECEIVED</option></select></label>
+    <app-loading-spinner *ngIf="loading" label="Loading transfers..."></app-loading-spinner><div class="table-wrap" *ngIf="transfers.length"><table class="data-table"><thead><tr><th>Transfer</th><th>Source</th><th>Destination</th><th>Status</th><th>Items</th><th>Actions</th></tr></thead><tbody><tr *ngFor="let transfer of transfers"><td>{{ transfer.transferNumber }}</td><td>#{{ transfer.sourceBranchId }}</td><td>#{{ transfer.destinationBranchId }}</td><td>{{ transfer.status }}</td><td>{{ transfer.items?.length || 0 }}</td><td><ng-container *ngIf="transfer.status === 'DRAFT'"><button class="button secondary" (click)="editTransfer(transfer)">Edit</button> <button class="button primary" (click)="dispatchTransfer(transfer)">Dispatch</button> <button class="button tertiary" (click)="deleteTransfer(transfer)">Delete</button></ng-container><button class="button primary" *ngIf="transfer.status === 'DISPATCHED'" (click)="receiveTransfer(transfer)">Receive all</button></td></tr></tbody></table></div>
+  </section>
+</section>

@@ -1,0 +1,5 @@
+diff --git a/src/main/java/com/playville/crm/service/BirthdayQuoteService.java b/src/main/java/com/playville/crm/service/BirthdayQuoteService.java
+--- a/src/main/java/com/playville/crm/service/BirthdayQuoteService.java
++++ b/src/main/java/com/playville/crm/service/BirthdayQuoteService.java
+@@ -6,0 +7,1 @@
++import com.playville.crm.entity.BirthdayBranchPolicy;

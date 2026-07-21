@@ -1,0 +1,29 @@
+.page-shell { display: grid; gap: 1rem; }
+.page-header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
+.page-header h1, .panel h2, .package-row h3 { margin: 0; }
+.page-header p { margin: .35rem 0 0; color: var(--text-muted); }
+.eyebrow, .code { color: var(--text-muted); font-size: .8rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.workspace-grid { display: grid; grid-template-columns: minmax(18rem, .85fr) minmax(24rem, 1.4fr); gap: 1rem; align-items: start; }
+.panel { border: 1px solid var(--border); border-radius: var(--radius-card); padding: 1.15rem; background: var(--surface); }
+.package-form { display: grid; gap: .9rem; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+label { display: grid; gap: .35rem; color: var(--text); font-weight: 600; }
+input, textarea { width: 100%; box-sizing: border-box; }
+.checkbox-row { display: flex; align-items: center; gap: .5rem; }
+.checkbox-row input { width: auto; }
+.form-actions, .row-actions { display: flex; justify-content: flex-end; gap: .5rem; }
+.list-heading, .title-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+.list-heading > span { color: var(--text-muted); font-size: .85rem; }
+.package-list { display: grid; gap: .75rem; }
+.package-row { display: flex; justify-content: space-between; gap: 1rem; border: 1px solid var(--border); padding: 1rem; border-radius: var(--radius-control); background: var(--surface-soft); }
+.package-row p { margin: .3rem 0; color: var(--text-muted); }
+.package-row.inactive { opacity: .65; }
+.status { border-radius: 999px; padding: .16rem .5rem; background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--success); font-size: .75rem; font-weight: 700; }
+.status.off { background: var(--surface-soft); color: var(--text-muted); }
+.price { color: var(--text) !important; font-weight: 700; }
+.price span { color: var(--text-muted); font-weight: 400; }
+.empty-state, .error-message { margin: 0; color: var(--text-muted); }
+.error-message { color: var(--danger); }
+.button.danger { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+@media (max-width: 1120px) { .workspace-grid { grid-template-columns: 1fr; } }
+@media (max-width: 540px) { .page-header, .package-row { flex-direction: column; } .form-grid { grid-template-columns: 1fr; } .row-actions { justify-content: flex-start; } }

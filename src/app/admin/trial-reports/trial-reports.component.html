@@ -1,0 +1,74 @@
+<section class="page-shell">
+  <div class="page-header">
+    <div>
+      <h2>Trial conversion reports</h2>
+      <p class="subtitle">Track the journey from complimentary visit to paid package.</p>
+    </div>
+  </div>
+
+  <div class="filters panel">
+    <label>From<input type="date" [(ngModel)]="from" /></label>
+    <label>To<input type="date" [(ngModel)]="to" /></label>
+    <label>
+      Branch
+      <select [(ngModel)]="branchId">
+        <option [ngValue]="null">All branches</option>
+        <option *ngFor="let branch of branches" [ngValue]="branch.id">{{ branch.branchName }}</option>
+      </select>
+    </label>
+    <label>
+      Staff
+      <select [(ngModel)]="staffId">
+        <option [ngValue]="null">All staff</option>
+        <option *ngFor="let person of staff" [ngValue]="person.id">{{ person.fullName }}</option>
+      </select>
+    </label>
+    <label>Lead source<input type="text" [(ngModel)]="leadSource" /></label>
+    <label>Campaign code<input type="text" [(ngModel)]="campaignCode" /></label>
+    <button class="button primary" type="button" (click)="load()" [disabled]="loading">Apply filters</button>
+  </div>
+
+  <app-loading-spinner *ngIf="loading" label="Loading trial reporting..."></app-loading-spinner>
+  <div *ngIf="error" class="error">{{ error }}</div>
+
+  <ng-container *ngIf="!loading && !error && funnel">
+    <div class="metrics-grid">
+      <article class="metric"><span>Trials issued</span><strong>{{ funnel.issued ?? 0 }}</strong></article>
+      <article class="metric"><span>Checked in</span><strong>{{ funnel.checkedIn ?? 0 }}</strong></article>
+      <article class="metric"><span>Completed</span><strong>{{ funnel.completed ?? 0 }}</strong></article>
+      <article class="metric"><span>Same-day purchases</span><strong>{{ funnel.purchasedSameDay ?? 0 }}</strong></article>
+      <article class="metric"><span>7-day purchases</span><strong>{{ funnel.purchasedWithin7Days ?? 0 }}</strong></article>
+      <article class="metric"><span>Expired/no-show</span><strong>{{ funnel.expiredOrNoShow ?? 0 }}</strong></article>
+      <article class="metric"><span>Declined</span><strong>{{ funnel.declined ?? 0 }}</strong></article>
+      <article class="metric"><span>Conversion rate</span><strong>{{ conversionRate() }}</strong></article>
+    </div>
+
+    <section class="panel">
+      <div class="section-header">
+        <h3>Conversion activity</h3>
+        <div class="pager">
+          <button class="button tertiary" type="button" (click)="previousPage()" [disabled]="page === 0 || loading">Previous</button>
+          <span>Page {{ page + 1 }}</span>
+          <button class="button tertiary" type="button" (click)="nextPage()" [disabled]="loading || conversions.length < size">Next</button>
+        </div>
+      </div>
+      <div class="empty" *ngIf="conversions.length === 0">No trial conversions match these filters.</div>
+      <table class="data-table" *ngIf="conversions.length">
+        <thead>
+          <tr><th>Customer</th><th>Trial</th><th>Outcome</th><th>Package</th><th>Amount</th><th>Source</th><th>Staff</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let conversion of conversions">
+            <td><strong>{{ conversion.parentName || ('Customer #' + conversion.customerId) }}</strong><span>{{ conversion.phoneNumber || '-' }}</span></td>
+            <td>{{ conversion.trialIssuedAt | date: 'mediumDate' }}</td>
+            <td>{{ conversion.outcome || '-' }}</td>
+            <td>{{ conversion.packageName || '-' }}</td>
+            <td>{{ conversion.amountPaid ?? '-' }}</td>
+            <td>{{ conversion.leadSource || '-' }}</td>
+            <td>{{ conversion.staffName || '-' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </ng-container>
+</section>

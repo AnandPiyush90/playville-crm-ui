@@ -64,7 +64,13 @@ body {
   font-family: var(--font-ui);
   background: var(--app-bg);
   color: var(--text);
+  overflow-x: hidden;
 }
+
+img, svg, video, canvas { max-width: 100%; height: auto; }
+.table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.header-actions, .actions, .pager { flex-wrap: wrap; }
+.page-shell, .panel, .form-shell, .info-card { min-width: 0; max-width: 100%; }
 
 h1,
 h2,
@@ -157,7 +163,14 @@ textarea {
   border-radius: var(--radius-control) !important;
   outline: none;
   transition: border 160ms ease, box-shadow 160ms ease, background 160ms ease;
+  width: 100%;
+  min-height: 2.65rem;
+  padding: 0.62rem 0.72rem;
+  font: inherit;
 }
+
+textarea { min-height: 5.5rem; resize: vertical; }
+input[type='checkbox'], input[type='radio'] { width: 1rem; min-height: 1rem; padding: 0; accent-color: var(--brand-blue); }
 
 input:focus,
 select:focus,
@@ -237,10 +250,29 @@ button:disabled,
 }
 
 @media (max-width: 860px) {
+  table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
   .page-header {
     align-items: flex-start;
     flex-direction: column;
   }
+  .page-header > *, .page-header .actions, .page-header .header-actions { width: 100%; }
+  .page-header .button { flex: 1 1 auto; }
+}
+
+@media (max-width: 600px) {
+  .form-shell, .panel, .info-card, .kids-shell { padding: .8rem !important; }
+  .button, button.button, a.button { min-height: 2.65rem; }
+  .header-actions, .actions, .pager { width: 100%; }
+  .header-actions > *, .actions > * { flex: 1 1 auto; }
+  td, th { padding: .65rem !important; }
+  h3 { overflow-wrap: anywhere; }
 }
 
 :root[data-theme='dark'] .page-shell,

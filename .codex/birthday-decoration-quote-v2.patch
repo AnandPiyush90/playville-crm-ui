@@ -1,0 +1,16 @@
+diff --git a/src/main/java/com/playville/crm/dto/birthday/BirthdayQuotePreviewRequest.java b/src/main/java/com/playville/crm/dto/birthday/BirthdayQuotePreviewRequest.java
+--- a/src/main/java/com/playville/crm/dto/birthday/BirthdayQuotePreviewRequest.java
++++ b/src/main/java/com/playville/crm/dto/birthday/BirthdayQuotePreviewRequest.java
+@@ -19,0 +20,1 @@
++    private Integer decorationPackageId;
+diff --git a/src/main/java/com/playville/crm/service/BirthdayQuoteService.java b/src/main/java/com/playville/crm/service/BirthdayQuoteService.java
+--- a/src/main/java/com/playville/crm/service/BirthdayQuoteService.java
++++ b/src/main/java/com/playville/crm/service/BirthdayQuoteService.java
+@@ -31,0 +32,1 @@
++    private final BirthdayDecorationPackageRepository decorationRepository;
+@@ -56,0 +58,5 @@
++        if (request.getDecorationPackageId() != null) {
++            BirthdayDecorationPackage decoration = decorationRepository.findByIdAndBranchIdAndActiveTrue(request.getDecorationPackageId(), BranchContext.getBranchId())
++                    .orElseThrow(() -> new ResourceNotFoundException("BirthdayDecorationPackage", request.getDecorationPackageId()));
++            addLine(lines, "DECORATION", decoration.getPackageName(), BigDecimal.ONE, decoration.getPrice(), decoration.getTaxRate());
++        }

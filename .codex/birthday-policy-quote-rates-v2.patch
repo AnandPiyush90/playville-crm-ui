@@ -1,0 +1,18 @@
+diff --git a/src/main/java/com/playville/crm/service/BirthdayQuoteService.java b/src/main/java/com/playville/crm/service/BirthdayQuoteService.java
+--- a/src/main/java/com/playville/crm/service/BirthdayQuoteService.java
++++ b/src/main/java/com/playville/crm/service/BirthdayQuoteService.java
+@@ -3,0 +4,1 @@
++import com.playville.crm.context.BranchContext;
+@@ -10,0 +12,1 @@
++import com.playville.crm.repository.BirthdayBranchPolicyRepository;
+@@ -25,0 +28,1 @@
++    private final BirthdayBranchPolicyRepository policyRepository;
+@@ -40,0 +44,3 @@
++        BirthdayBranchPolicy policy = policyRepository.findByBranchId(BranchContext.getBranchId()).orElse(null);
++        BigDecimal extraKidPrice = policy == null ? birthdayPackage.getExtraKidPrice() : policy.getExtraKidPrice();
++        BigDecimal extraAdultPrice = policy == null ? birthdayPackage.getExtraAdultPrice() : policy.getExtraAdultPrice();
+@@ -45,2 +52,2 @@
+-        if (extraKids > 0) addLine(lines, "EXTRA_KID", "Additional kids", BigDecimal.valueOf(extraKids), birthdayPackage.getExtraKidPrice(), BigDecimal.ZERO);
+-        if (extraAdults > 0) addLine(lines, "EXTRA_ADULT", "Additional adults", BigDecimal.valueOf(extraAdults), birthdayPackage.getExtraAdultPrice(), BigDecimal.ZERO);
++        if (extraKids > 0) addLine(lines, "EXTRA_KID", "Additional kids", BigDecimal.valueOf(extraKids), extraKidPrice, BigDecimal.ZERO);
++        if (extraAdults > 0) addLine(lines, "EXTRA_ADULT", "Additional adults", BigDecimal.valueOf(extraAdults), extraAdultPrice, BigDecimal.ZERO);

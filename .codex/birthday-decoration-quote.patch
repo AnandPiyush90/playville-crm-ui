@@ -1,0 +1,24 @@
+diff --git a/src/main/java/com/playville/crm/dto/birthday/BirthdayQuotePreviewRequest.java b/src/main/java/com/playville/crm/dto/birthday/BirthdayQuotePreviewRequest.java
+--- a/src/main/java/com/playville/crm/dto/birthday/BirthdayQuotePreviewRequest.java
++++ b/src/main/java/com/playville/crm/dto/birthday/BirthdayQuotePreviewRequest.java
+@@ -17,6 +17,7 @@ public class BirthdayQuotePreviewRequest {
+     @Valid private FoodBoxRequest kidsFoodBox;
+     @Valid private FoodBoxRequest adultsFoodBox;
++    private Integer decorationPackageId;
+     @Valid private List<CatalogSelectionRequest> addOns;
+diff --git a/src/main/java/com/playville/crm/service/BirthdayQuoteService.java b/src/main/java/com/playville/crm/service/BirthdayQuoteService.java
+--- a/src/main/java/com/playville/crm/service/BirthdayQuoteService.java
++++ b/src/main/java/com/playville/crm/service/BirthdayQuoteService.java
+@@ -25,6 +25,7 @@ public class BirthdayQuoteService {
+     private final BirthdayCatalogItemRepository catalogRepository;
+     private final BirthdayBranchPolicyRepository policyRepository;
++    private final BirthdayDecorationPackageRepository decorationRepository;
+@@ -53,6 +54,11 @@ public class BirthdayQuoteService {
+         addFoodBox(lines, "FOOD_KIDS", "Kids box", request.getKidsFoodBox());
+         addFoodBox(lines, "FOOD_ADULTS", "Adults box", request.getAdultsFoodBox());
++        if (request.getDecorationPackageId() != null) {
++            BirthdayDecorationPackage decoration = decorationRepository.findByIdAndBranchIdAndActiveTrue(request.getDecorationPackageId(), BranchContext.getBranchId())
++                    .orElseThrow(() -> new ResourceNotFoundException("BirthdayDecorationPackage", request.getDecorationPackageId()));
++            addLine(lines, "DECORATION", decoration.getPackageName(), BigDecimal.ONE, decoration.getPrice(), decoration.getTaxRate());
++        }
+         addSelections(lines, "ADD_ON", request.getAddOns());

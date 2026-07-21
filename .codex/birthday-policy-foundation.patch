@@ -1,0 +1,63 @@
+diff --git a/src/main/resources/db/migration/V17__birthday_branch_policy_settings.sql b/src/main/resources/db/migration/V17__birthday_branch_policy_settings.sql
+new file mode 100644
+--- /dev/null
++++ b/src/main/resources/db/migration/V17__birthday_branch_policy_settings.sql
+@@ -0,0 +1,16 @@
++CREATE TABLE pv_birthday_branch_policy_settings (
++    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
++    branch_id INT UNSIGNED NOT NULL,
++    extra_kid_price DECIMAL(12,2) NOT NULL DEFAULT 400.00,
++    extra_adult_price DECIMAL(12,2) NOT NULL DEFAULT 200.00,
++    extra_time_30_min_price DECIMAL(12,2) NOT NULL DEFAULT 1000.00,
++    enquiry_calendar_enabled BOOLEAN NOT NULL DEFAULT TRUE,
++    cancellation_policy_json TEXT NULL,
++    refund_policy_json TEXT NULL,
++    share_channel VARCHAR(30) NULL,
++    share_settings_json TEXT NULL,
++    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
++    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
++    CONSTRAINT uq_birthday_branch_policy_branch UNIQUE (branch_id),
++    CONSTRAINT fk_birthday_branch_policy_branch FOREIGN KEY (branch_id) REFERENCES pv_branches(id)
++) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+diff --git a/src/main/java/com/playville/crm/entity/BirthdayBranchPolicy.java b/src/main/java/com/playville/crm/entity/BirthdayBranchPolicy.java
+new file mode 100644
+--- /dev/null
++++ b/src/main/java/com/playville/crm/entity/BirthdayBranchPolicy.java
+@@ -0,0 +1,31 @@
++package com.playville.crm.entity;
++
++import jakarta.persistence.*;
++import lombok.*;
++import org.hibernate.annotations.CreationTimestamp;
++import org.hibernate.annotations.UpdateTimestamp;
++import java.math.BigDecimal;
++import java.time.LocalDateTime;
++
++@Entity @Table(name = "pv_birthday_branch_policy_settings")
++@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
++public class BirthdayBranchPolicy {
++    @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Integer id;
++    @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "branch_id", nullable = false) private Branch branch;
++    @Column(name = "extra_kid_price", nullable = false, precision = 12, scale = 2) @Builder.Default private BigDecimal extraKidPrice = new BigDecimal("400.00");
++    @Column(name = "extra_adult_price", nullable = false, precision = 12, scale = 2) @Builder.Default private BigDecimal extraAdultPrice = new BigDecimal("200.00");
++    @Column(name = "extra_time_30_min_price", nullable = false, precision = 12, scale = 2) @Builder.Default private BigDecimal extraTime30MinPrice = new BigDecimal("1000.00");
++    @Column(name = "enquiry_calendar_enabled", nullable = false) @Builder.Default private Boolean enquiryCalendarEnabled = true;
++    @Column(name = "cancellation_policy_json", columnDefinition = "TEXT") private String cancellationPolicyJson;
++    @Column(name = "refund_policy_json", columnDefinition = "TEXT") private String refundPolicyJson;
++    @Column(name = "share_channel", length = 30) private String shareChannel;
++    @Column(name = "share_settings_json", columnDefinition = "TEXT") private String shareSettingsJson;
++    @CreationTimestamp @Column(name = "created_at", updatable = false) private LocalDateTime createdAt;
++    @UpdateTimestamp @Column(name = "updated_at") private LocalDateTime updatedAt;
++}
+diff --git a/src/main/java/com/playville/crm/repository/BirthdayBranchPolicyRepository.java b/src/main/java/com/playville/crm/repository/BirthdayBranchPolicyRepository.java
+new file mode 100644
+--- /dev/null
++++ b/src/main/java/com/playville/crm/repository/BirthdayBranchPolicyRepository.java
+@@ -0,0 +1,8 @@
++package com.playville.crm.repository;
++import com.playville.crm.entity.BirthdayBranchPolicy;
++import org.springframework.data.jpa.repository.JpaRepository;
++import java.util.Optional;
++public interface BirthdayBranchPolicyRepository extends JpaRepository<BirthdayBranchPolicy, Integer> {
++    Optional<BirthdayBranchPolicy> findByBranchId(Integer branchId);
++}

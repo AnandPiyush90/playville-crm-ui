@@ -7,3 +7,4 @@ input, select { border: 1px solid #d1d5db; border-radius: 6px; padding: 0.5rem; 
 button { margin-top: 0.75rem; }
 table { width: 100%; border-collapse: collapse; }
 th, td { border-top: 1px solid #e5e7eb; padding: 0.7rem; text-align: left; }
+.field-error { color: var(--danger); font-size: 0.82rem; font-weight: 700; }

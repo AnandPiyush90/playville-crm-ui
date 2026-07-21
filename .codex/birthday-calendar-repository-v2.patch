@@ -1,0 +1,10 @@
+diff --git a/src/main/java/com/playville/crm/repository/BirthdayBookingRepository.java b/src/main/java/com/playville/crm/repository/BirthdayBookingRepository.java
+--- a/src/main/java/com/playville/crm/repository/BirthdayBookingRepository.java
++++ b/src/main/java/com/playville/crm/repository/BirthdayBookingRepository.java
+@@ -16,5 +16,8 @@ public interface BirthdayBookingRepository
+     Optional<BirthdayBooking> findByBranchIdAndPartyDateAndPartySlotStart(
+             Integer branchId, LocalDate date, LocalTime slotStart);
++    List<BirthdayBooking> findByBranchIdAndPartyDateAndPartySlotStartLessThanAndPartySlotEndGreaterThanAndStatusNot(
++            Integer branchId, LocalDate date, LocalTime slotEnd, LocalTime slotStart,
++            BirthdayBooking.BookingStatus status);
+ }

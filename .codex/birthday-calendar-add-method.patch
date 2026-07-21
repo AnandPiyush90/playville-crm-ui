@@ -1,0 +1,18 @@
+diff --git a/src/main/java/com/playville/crm/service/BirthdayBookingService.java b/src/main/java/com/playville/crm/service/BirthdayBookingService.java
+--- a/src/main/java/com/playville/crm/service/BirthdayBookingService.java
++++ b/src/main/java/com/playville/crm/service/BirthdayBookingService.java
+@@
+         quoteLineRepository.saveAll(lines);
+         return toResponse(saved);
+     }
++
++    private void requireAvailable(Integer branchId, LocalDate partyDate, LocalTime slotStart, LocalTime slotEnd) {
++        boolean overlaps = !bookingRepository
++                .findByBranchIdAndPartyDateAndPartySlotStartLessThanAndPartySlotEndGreaterThanAndStatusNot(
++                        branchId, partyDate, slotEnd, slotStart, BirthdayBooking.BookingStatus.Cancelled)
++                .isEmpty();
++        if (overlaps) {
++            throw new DuplicateResourceException("SLOT_CONFLICT: This time overlaps an active birthday booking");
++        }
++    }
+ }

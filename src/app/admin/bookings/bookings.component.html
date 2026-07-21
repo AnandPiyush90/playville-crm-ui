@@ -10,10 +10,10 @@
     <form class="panel" [formGroup]="birthdayForm" (ngSubmit)="createBirthday()">
       <h3>Birthday booking</h3>
       <div class="grid">
-        <label>Customer<select formControlName="customerId" (change)="loadCustomerKids()"><option [ngValue]="null">Select</option><option *ngFor="let c of customers" [ngValue]="c.id">{{ c.parentName }} - {{ c.phoneNumber }}</option></select></label>
-        <label>Kid<select formControlName="kidId"><option [ngValue]="null">Select</option><option *ngFor="let k of selectedCustomer?.kids" [ngValue]="k.id">{{ k.kidName }}</option></select></label>
-        <label>Date<input type="date" formControlName="partyDate" /></label>
-        <label>Slot start<input formControlName="partySlotStart" /></label>
+        <label>Customer<select formControlName="customerId" (change)="loadCustomerKids()"><option [ngValue]="null">Select</option><option *ngFor="let c of customers" [ngValue]="c.id">{{ c.parentName }} - {{ c.phoneNumber }}</option></select><span class="field-error" *ngIf="birthdayFieldError('customerId', 'Customer')">{{ birthdayFieldError('customerId', 'Customer') }}</span></label>
+        <label>Kid<select formControlName="kidId"><option [ngValue]="null">Select</option><option *ngFor="let k of selectedCustomer?.kids" [ngValue]="k.id">{{ k.kidName }}</option></select><span class="field-error" *ngIf="birthdayFieldError('kidId', 'Kid')">{{ birthdayFieldError('kidId', 'Kid') }}</span></label>
+        <label>Date<input type="date" formControlName="partyDate" /><span class="field-error" *ngIf="birthdayFieldError('partyDate', 'Date')">{{ birthdayFieldError('partyDate', 'Date') }}</span></label>
+        <label>Slot start<input formControlName="partySlotStart" /><span class="field-error" *ngIf="birthdayFieldError('partySlotStart', 'Slot start')">{{ birthdayFieldError('partySlotStart', 'Slot start') }}</span></label>
         <label>Guests<input type="number" formControlName="expectedGuests" /></label>
         <label>Base amount<input type="number" formControlName="baseAmount" /></label>
         <label>Advance<input type="number" formControlName="advancePaid" /></label>
@@ -26,12 +26,13 @@
     <form class="panel" [formGroup]="tripForm" (ngSubmit)="createTrip()">
       <h3>School trip</h3>
       <div class="grid">
-        <label>School<input formControlName="schoolName" /></label>
+        <label>School<input formControlName="schoolName" /><span class="field-error" *ngIf="tripFieldError('schoolName', 'School')">{{ tripFieldError('schoolName', 'School') }}</span></label>
         <label>Contact<input formControlName="contactPerson" /></label>
-        <label>Phone<input formControlName="contactPhone" /></label>
-        <label>Date<input type="date" formControlName="tripDate" /></label>
-        <label>Start<input formControlName="slotStart" /></label>
-        <label>End<input formControlName="slotEnd" /></label>
+        <label>Phone<input type="tel" formControlName="contactPhone" placeholder="+14155552671 or 9876543210" /><span class="field-error" *ngIf="tripFieldError('contactPhone', 'Phone')">{{ tripFieldError('contactPhone', 'Phone') }}</span></label>
+        <label>Email<input formControlName="contactEmail" /><span class="field-error" *ngIf="tripFieldError('contactEmail', 'Email')">{{ tripFieldError('contactEmail', 'Email') }}</span></label>
+        <label>Date<input type="date" formControlName="tripDate" /><span class="field-error" *ngIf="tripFieldError('tripDate', 'Date')">{{ tripFieldError('tripDate', 'Date') }}</span></label>
+        <label>Start<input formControlName="slotStart" /><span class="field-error" *ngIf="tripFieldError('slotStart', 'Start')">{{ tripFieldError('slotStart', 'Start') }}</span></label>
+        <label>End<input formControlName="slotEnd" /><span class="field-error" *ngIf="tripFieldError('slotEnd', 'End')">{{ tripFieldError('slotEnd', 'End') }}</span></label>
         <label>Expected kids<input type="number" formControlName="expectedKids" /></label>
         <label>Total amount<input type="number" formControlName="totalAmount" /></label>
         <label>Payment<select formControlName="paymentMode"><option>Cash</option><option>UPI</option><option>Card</option><option>Online</option></select></label>

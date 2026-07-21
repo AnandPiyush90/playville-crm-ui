@@ -1,0 +1,48 @@
+.page-shell { display: grid; gap: 1rem; }
+.page-header, .actions, .search-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.subtitle, .empty, table span, .product-row span, .product-row small { color: var(--text-muted); }
+.context-panel, .panel, .success-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem;
+}
+.context-panel { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) auto; gap: 0.75rem; align-items: end; }
+label { display: grid; gap: 0.35rem; font-weight: 700; }
+input, select { min-height: 2.65rem; padding: 0.55rem 0.65rem; font: inherit; }
+.workspace-grid { display: grid; grid-template-columns: minmax(220px, 0.9fr) minmax(320px, 1.4fr) minmax(260px, 0.9fr); gap: 1rem; align-items: start; }
+.workspace-grid > * { min-width: 0; }
+.picker-panel, .cart-panel, .payment-panel { display: grid; gap: 0.75rem; }
+.product-row {
+  display: grid;
+  gap: 0.25rem;
+  text-align: left;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem;
+}
+.product-row:disabled { opacity: 0.55; }
+.status-pill {
+  border-radius: 999px;
+  padding: 0.45rem 0.75rem;
+  background: var(--nav-active);
+  color: var(--brand-blue-strong);
+  font-weight: 800;
+}
+table { width: 100%; border-collapse: collapse; }
+td, th { border-top: 1px solid var(--border); padding: 0.65rem; text-align: left; }
+td input { width: 5rem; min-height: 2.2rem; }
+.totals { display: grid; gap: 0.45rem; border-top: 1px solid var(--border); padding-top: 0.75rem; }
+.totals span { display: flex; justify-content: space-between; gap: 1rem; }
+.payment-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; padding: .75rem; border: 1px solid var(--border); border-radius: .65rem; background: var(--surface-soft); }
+.payment-row input, .payment-row select { min-width: 0; }
+.payment-row .button { grid-column: 1 / -1; justify-self: start; }
+.payment-action { width: 100%; }
+.payment-error { margin: 0; padding: .7rem; border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); border-radius: var(--radius-control); background: color-mix(in srgb, var(--danger) 8%, transparent); }
+.error { color: var(--danger); }
+.success-panel { border-color: rgba(47, 207, 143, 0.35); background: var(--surface-soft); }
+@media (max-width: 1050px) {
+  .workspace-grid, .context-panel { grid-template-columns: 1fr; }
+  .page-header, .actions { align-items: flex-start; flex-direction: column; }
+}

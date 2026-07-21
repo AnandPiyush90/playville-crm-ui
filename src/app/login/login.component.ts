@@ -3,6 +3,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService } from '../auth.service';
+import { ToastService } from '../toast/toast.service';
 
 @Component({
   selector: 'app-login',
@@ -17,7 +18,7 @@ export class LoginComponent {
   loading = false;
   error = '';
 
-  constructor(private fb: FormBuilder, private auth: AuthService, private router: Router) {
+  constructor(private fb: FormBuilder, private auth: AuthService, private router: Router, private toast: ToastService) {
     this.form = this.fb.group({
       username: ['', [Validators.required]],
       password: ['', [Validators.required, Validators.minLength(6)]],
@@ -50,8 +51,19 @@ export class LoginComponent {
       },
       error: (err) => {
         this.loading = false;
-        this.error = err?.message || 'Login failed. Please check your credentials and try again.';
+        this.error = this.getLoginErrorMessage(err);
+        this.toast.error(this.error);
       },
     });
+  }
+
+  private getLoginErrorMessage(err: any): string {
+    const backendMessage = typeof err?.error === 'string' ? err.error : err?.error?.message;
+
+    if (err?.status === 401 || err?.status === 403) {
+      return backendMessage || 'Invalid username or password.';
+    }
+
+    return backendMessage || err?.message || 'Login failed. Please check your credentials and try again.';
   }
 }

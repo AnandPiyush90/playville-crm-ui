@@ -14,10 +14,12 @@
       <label>
         Parent name
         <input type="text" formControlName="parentName" />
+        <span class="field-error" *ngIf="fieldError('parentName', 'Parent name')">{{ fieldError('parentName', 'Parent name') }}</span>
       </label>
       <label>
         Phone number
-        <input type="text" formControlName="phoneNumber" />
+        <input type="tel" formControlName="phoneNumber" placeholder="+14155552671 or 9876543210" />
+        <span class="field-error" *ngIf="fieldError('phoneNumber', 'Phone number')">{{ fieldError('phoneNumber', 'Phone number') }}</span>
       </label>
     </div>
 
@@ -25,6 +27,7 @@
       <label>
         Email
         <input type="email" formControlName="email" />
+        <span class="field-error" *ngIf="fieldError('email', 'Email')">{{ fieldError('email', 'Email') }}</span>
       </label>
       <label>
         Lead source

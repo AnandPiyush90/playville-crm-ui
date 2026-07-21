@@ -1,0 +1,11 @@
+.page-shell { display: grid; gap: 1rem; }
+.page-header, .pager { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.subtitle, .loading, .pager span { color: var(--text-muted); }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; align-items: end; }
+label { display: grid; gap: 0.35rem; font-weight: 700; }
+input, select { min-height: 2.6rem; padding: 0.5rem 0.65rem; font: inherit; }
+.data-table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+th, td { border-top: 1px solid var(--border); padding: 0.75rem; text-align: left; }
+.error { color: var(--danger); }
+@media (max-width: 720px) { .page-header, .pager { align-items: flex-start; flex-direction: column; } }

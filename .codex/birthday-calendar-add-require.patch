@@ -1,0 +1,8 @@
+diff --git a/src/main/java/com/playville/crm/service/BirthdayBookingService.java b/src/main/java/com/playville/crm/service/BirthdayBookingService.java
+--- a/src/main/java/com/playville/crm/service/BirthdayBookingService.java
++++ b/src/main/java/com/playville/crm/service/BirthdayBookingService.java
+@@ -55,6 +55,7 @@ public class BirthdayBookingService {
+         LocalTime slotEnd = req.getPartySlotStart()
+                 .plusHours(SLOT_HOURS).plusMinutes(SLOT_MINUTES);
++        requireAvailable(branchId, req.getPartyDate(), req.getPartySlotStart(), slotEnd);
+         if (req.getQuote() != null) {

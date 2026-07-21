@@ -9,11 +9,11 @@
   <form [formGroup]="form" (ngSubmit)="create()" class="panel">
     <h3>New staff</h3>
     <div class="grid">
-      <label>Full name<input formControlName="fullName" /></label>
-      <label>Email<input formControlName="email" /></label>
-      <label>Phone<input formControlName="phone" /></label>
-      <label>Username<input formControlName="username" /></label>
-      <label>Password<input type="password" formControlName="password" /></label>
+      <label>Full name<input formControlName="fullName" /><span class="field-error" *ngIf="fieldError('fullName', 'Full name')">{{ fieldError('fullName', 'Full name') }}</span></label>
+      <label>Email<input formControlName="email" /><span class="field-error" *ngIf="fieldError('email', 'Email')">{{ fieldError('email', 'Email') }}</span></label>
+      <label>Phone<input type="tel" formControlName="phone" placeholder="+14155552671 or 9876543210" /><span class="field-error" *ngIf="fieldError('phone', 'Phone')">{{ fieldError('phone', 'Phone') }}</span></label>
+      <label>Username<input formControlName="username" /><span class="field-error" *ngIf="fieldError('username', 'Username')">{{ fieldError('username', 'Username') }}</span></label>
+      <label>Password<input type="password" formControlName="password" /><span class="field-error" *ngIf="fieldError('password', 'Password')">{{ fieldError('password', 'Password') }}</span></label>
       <label>
         Role
         <select formControlName="role">

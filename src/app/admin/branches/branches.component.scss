@@ -9,5 +9,11 @@
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.75rem; }
 .wide { grid-column: 1 / -1; }
 label { display: grid; gap: 0.35rem; font-weight: 600; }
-input { border: 1px solid #d1d5db; border-radius: 6px; padding: 0.5rem; font: inherit; }
+input, textarea, select { border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem; font: inherit; background: var(--surface-soft); color: var(--text); min-height: 2.6rem; }
+.section-heading { border-top: 1px solid var(--border); margin-top: 0.5rem; padding-top: 1rem; }
+.section-heading h4 { margin: 0; }
+.section-heading p { color: var(--text-muted); margin: 0.25rem 0 0; font-weight: 400; }
 button.button { margin-top: 0.75rem; }
+.form-header, .save-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--border); padding-bottom: .8rem; margin-bottom: .5rem; }.form-header h3, .form-header p { margin: 0; }.form-header p, label small, .save-bar span { color: var(--text-muted); font-weight: 400; }.status-pill { color: var(--success); background: var(--surface-soft); border-radius: 999px; padding: .3rem .65rem; font-weight: 700; }.save-bar { border-bottom: 0; border-top: 1px solid var(--border); margin-top: 1rem; padding-top: .75rem; padding-bottom: 0; }.save-bar .button { margin: 0; }
+.field-error { color: var(--danger); font-size: 0.82rem; font-weight: 700; }
+@media (max-width: 850px) { .layout { grid-template-columns: 1fr; }.save-bar { align-items: flex-start; flex-direction: column; } }

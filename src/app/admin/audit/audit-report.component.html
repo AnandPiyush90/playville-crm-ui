@@ -1,0 +1,19 @@
+<section class="page-shell">
+  <div class="page-header"><div><span class="eyebrow">SECURITY & GOVERNANCE</span><h2>Audit report</h2><p>Immutable history of important actions performed by staff across PlayVille CRM.</p></div><div class="actions"><button class="button secondary" (click)="exportCsv()" [disabled]="!rows.length">Export CSV</button><button class="button secondary" (click)="print()">Print</button></div></div>
+  <section class="panel filters">
+    <label>From<input type="date" [(ngModel)]="from" /></label><label>To<input type="date" [(ngModel)]="to" /></label>
+    <label>Action<select [(ngModel)]="action"><option value="">All actions</option><option *ngFor="let value of actions">{{ value }}</option></select></label>
+    <label>Module<select [(ngModel)]="resource"><option value="">All modules</option><option *ngFor="let value of resources">{{ value }}</option></select></label>
+    <label>Outcome<select [(ngModel)]="outcome"><option value="">All outcomes</option><option>SUCCESS</option><option>FAILURE</option></select></label>
+    <label class="search">Search<input type="search" [(ngModel)]="search" (keyup.enter)="load()" placeholder="Staff, message, ID or correlation ID" /></label>
+    <button class="button primary" (click)="load()" [disabled]="loading">Apply filters</button><button class="button tertiary" (click)="reset()">Reset</button>
+  </section>
+  <app-loading-spinner *ngIf="loading" label="Loading audit history..."></app-loading-spinner><p class="error" *ngIf="error">{{ error }}</p>
+  <section class="panel report" *ngIf="!loading && !error"><div class="report-head"><strong>{{ total }} recorded actions</strong><span>Page {{ page + 1 }} of {{ totalPages || 1 }}</span></div>
+    <div class="empty" *ngIf="!rows.length">No audit events match the selected filters.</div>
+    <div class="table-wrap" *ngIf="rows.length"><table><thead><tr><th>Date & time</th><th>Staff</th><th>Action</th><th>Module / record</th><th>Outcome</th><th>IP address</th><th>Details</th></tr></thead><tbody>
+      <tr *ngFor="let row of rows"><td>{{ row.occurredAt | date:'medium' }}</td><td><strong>{{ row.actorName || row.actorUsername }}</strong><small>{{ row.actorRole }}<span *ngIf="row.branchCode"> · {{ row.branchCode }}</span></small></td><td><span class="action-pill">{{ row.actionType }}</span></td><td><strong>{{ row.resourceType }}</strong><small *ngIf="row.resourceId">#{{ row.resourceId }}</small></td><td><span class="outcome" [class.failed]="row.outcome === 'FAILURE'">{{ row.outcome }}</span><small>HTTP {{ row.responseStatus }}</small></td><td>{{ row.ipAddress || '—' }}</td><td><span>{{ row.description }}</span><details><summary>Technical detail</summary><code>{{ row.correlationId }}</code><pre *ngIf="metadata(row)">{{ metadata(row) }}</pre></details></td></tr>
+    </tbody></table></div>
+    <div class="pager"><button class="button tertiary" (click)="previous()" [disabled]="page === 0">Previous</button><button class="button tertiary" (click)="next()" [disabled]="page + 1 >= totalPages">Next</button></div>
+  </section>
+</section>

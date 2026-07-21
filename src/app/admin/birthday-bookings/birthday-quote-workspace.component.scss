@@ -1,0 +1,24 @@
+.birthday-workspace { gap: 1rem; }
+.workspace-grid { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(280px, 0.8fr); gap: 1rem; align-items: start; }
+.sections { display: grid; gap: 1rem; }
+.form-grid, .food-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.form-grid label, .section-title label { display: grid; gap: .35rem; font-weight: 700; color: var(--text); }
+.wide { grid-column: 1 / -1; }
+.panel { padding: 1.15rem !important; }
+.panel h3 { margin: 0 0 1rem; font-size: 1.08rem; display: flex; align-items: center; gap: .5rem; }
+.panel h3::after { content: ''; height: 1px; flex: 1; background: var(--border); }
+.section-title { display: flex; justify-content: space-between; align-items: end; gap: .75rem; margin-bottom: .7rem; }
+.section-title input { max-width: 5.5rem; }
+.food-hint { margin: -.25rem 0 .8rem; color: var(--text-muted); font-size: .86rem; }
+.line-row { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem auto; gap: .55rem; margin: .55rem 0; align-items: center; }
+.quote-panel { position: sticky; top: 1rem; }
+.quote-panel h3::after { display: none; }
+.quote-panel p span, .guest-note { color: var(--text-muted); }
+.quote-line, .quote-total { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .55rem .75rem; padding: .6rem 0; border-top: 1px solid var(--border); }
+.quote-line small { color: var(--text-muted); }
+.quote-total { margin-top: .65rem; font-weight: 700; }
+.quote-total strong:last-child { color: var(--brand-blue-strong); font-size: 1.06rem; }
+.field-error { color: var(--danger); font-size: .82rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .65rem; padding: 1rem; position: sticky; bottom: .5rem; z-index: 2; background: color-mix(in srgb, var(--surface) 94%, transparent); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); backdrop-filter: blur(12px); }
+@media (max-width: 1180px) { .workspace-grid { grid-template-columns: 1fr; } .quote-panel { position: static; order: -1; } }
+@media (max-width: 620px) { .form-grid, .food-columns { grid-template-columns: 1fr; } .line-row { grid-template-columns: minmax(0, 1fr) 4rem; } .line-row .button { grid-column: 1 / -1; justify-self: start; } }

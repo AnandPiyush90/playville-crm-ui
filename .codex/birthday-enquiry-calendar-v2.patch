@@ -1,0 +1,101 @@
+diff --git a/playville-crm/src/main/java/com/playville/crm/service/BirthdayBookingService.java b/playville-crm/src/main/java/com/playville/crm/service/BirthdayBookingService.java
+--- a/playville-crm/src/main/java/com/playville/crm/service/BirthdayBookingService.java
++++ b/playville-crm/src/main/java/com/playville/crm/service/BirthdayBookingService.java
+@@ -13,6 +13,7 @@ import java.math.BigDecimal;
+ import java.math.RoundingMode;
+ import java.time.LocalDate;
+ import java.time.LocalTime;
+ import java.util.List;
++import java.util.Objects;
+@@ -55,7 +56,6 @@ public class BirthdayBookingService {
+ 
+         LocalTime slotEnd = req.getPartySlotStart()
+                 .plusHours(SLOT_HOURS).plusMinutes(SLOT_MINUTES);
+-        requireAvailable(branchId, req.getPartyDate(), req.getPartySlotStart(), slotEnd);
+         if (req.getQuote() != null) {
+@@ -137,6 +137,9 @@ public class BirthdayBookingService {
+             throw new BranchAccessDeniedException();
+         if (!isAllowedStatusTransition(b.getStatus(), status))
+             throw new BusinessRuleException("INVALID_STATUS_TRANSITION: Use the permitted birthday booking workflow actions");
++        if (status == BirthdayBooking.BookingStatus.Confirmed && b.getStatus() != BirthdayBooking.BookingStatus.Confirmed) {
++            requireAvailable(b.getBranch().getId(), b.getPartyDate(), b.getPartySlotStart(), b.getPartySlotEnd(), b.getId());
++        }
+         b.setStatus(status);
+@@ -166,11 +169,9 @@ public class BirthdayBookingService {
+             throw new BusinessRuleException("BOOKING_NOT_RESCHEDULABLE: Completed or cancelled birthday bookings cannot be rescheduled");
+         }
+         LocalTime slotEnd = request.getPartySlotStart().plusHours(SLOT_HOURS).plusMinutes(SLOT_MINUTES);
+-        boolean overlaps = bookingRepository
+-                .findByBranchIdAndPartyDateAndPartySlotStartLessThanAndPartySlotEndGreaterThanAndStatusNot(
+-                        booking.getBranch().getId(), request.getPartyDate(), slotEnd, request.getPartySlotStart(), BirthdayBooking.BookingStatus.Cancelled)
+-                .stream().anyMatch(other -> !other.getId().equals(booking.getId()));
+-        if (overlaps) throw new DuplicateResourceException("SLOT_CONFLICT: This time overlaps an active birthday booking");
++        if (booking.getStatus() == BirthdayBooking.BookingStatus.Confirmed) {
++            requireAvailable(booking.getBranch().getId(), request.getPartyDate(), request.getPartySlotStart(), slotEnd, booking.getId());
++        }
+         booking.setPartyDate(request.getPartyDate());
+@@ -245,20 +246,23 @@ public class BirthdayBookingService {
+     @Transactional(readOnly = true)
+     public boolean isSlotAvailable(LocalDate partyDate, LocalTime slotStart) {
+         LocalTime slotEnd = slotStart.plusHours(SLOT_HOURS).plusMinutes(SLOT_MINUTES);
+-        return bookingRepository
+-                .findByBranchIdAndPartyDateAndPartySlotStartLessThanAndPartySlotEndGreaterThanAndStatusNot(
+-                        BranchContext.getBranchId(), partyDate, slotEnd, slotStart, BirthdayBooking.BookingStatus.Cancelled)
+-                .isEmpty();
++        return !hasActiveSlotConflict(BranchContext.getBranchId(), partyDate, slotStart, slotEnd, null);
+     }
+ 
+-    private void requireAvailable(Integer branchId, LocalDate partyDate, LocalTime slotStart, LocalTime slotEnd) {
+-        boolean overlaps = !bookingRepository
++    private void requireAvailable(Integer branchId, LocalDate partyDate, LocalTime slotStart, LocalTime slotEnd, Integer excludedBookingId) {
++        if (hasActiveSlotConflict(branchId, partyDate, slotStart, slotEnd, excludedBookingId)) {
++            throw new DuplicateResourceException("SLOT_CONFLICT: This time overlaps an active birthday booking");
++        }
++    }
++
++    private boolean hasActiveSlotConflict(Integer branchId, LocalDate partyDate, LocalTime slotStart, LocalTime slotEnd, Integer excludedBookingId) {
++        return bookingRepository
+                 .findByBranchIdAndPartyDateAndPartySlotStartLessThanAndPartySlotEndGreaterThanAndStatusNot(
+                         branchId, partyDate, slotEnd, slotStart, BirthdayBooking.BookingStatus.Cancelled)
+-                .isEmpty();
+-        if (overlaps) {
+-            throw new DuplicateResourceException("SLOT_CONFLICT: This time overlaps an active birthday booking");
+-        }
++                .stream()
++                .anyMatch(other -> !Objects.equals(other.getId(), excludedBookingId)
++                        && other.getStatus() == BirthdayBooking.BookingStatus.Confirmed);
+     }
+diff --git a/playville-crm/src/test/java/com/playville/crm/service/BirthdayBookingServiceTest.java b/playville-crm/src/test/java/com/playville/crm/service/BirthdayBookingServiceTest.java
+--- a/playville-crm/src/test/java/com/playville/crm/service/BirthdayBookingServiceTest.java
++++ b/playville-crm/src/test/java/com/playville/crm/service/BirthdayBookingServiceTest.java
+@@ -45,10 +45,11 @@ class BirthdayBookingServiceTest {
+     }
+ 
+     @Test
+-    void availabilityAllowsASlotWhenOnlyCancelledBookingsAreExcluded() {
++    void availabilityAllowsASlotWhenOnlyAnEnquiryOverlaps() {
+         BranchContext.set(7, "PV7");
++        BirthdayBooking enquiry = BirthdayBooking.builder().id(12).status(BirthdayBooking.BookingStatus.Enquiry).build();
+         when(bookings.findByBranchIdAndPartyDateAndPartySlotStartLessThanAndPartySlotEndGreaterThanAndStatusNot(
+-                eq(7), any(), any(), any(), eq(BirthdayBooking.BookingStatus.Cancelled))).thenReturn(List.of());
++                eq(7), any(), any(), any(), eq(BirthdayBooking.BookingStatus.Cancelled))).thenReturn(List.of(enquiry));
+ 
+         assertTrue(service.isSlotAvailable(LocalDate.of(2026, 8, 10), LocalTime.of(13, 0)));
+     }
++
++    @Test
++    void confirmationRejectsAnOverlapWithAnExistingConfirmedBooking() {
++        BranchContext.set(7, "PV7");
++        BirthdayBooking enquiry = BirthdayBooking.builder().id(11).branch(Branch.builder().id(7).build())
++                .partyDate(LocalDate.of(2026, 8, 10)).partySlotStart(LocalTime.of(13, 0)).partySlotEnd(LocalTime.of(15, 30))
++                .status(BirthdayBooking.BookingStatus.Enquiry).build();
++        BirthdayBooking confirmed = BirthdayBooking.builder().id(12).status(BirthdayBooking.BookingStatus.Confirmed).build();
++        when(bookings.findById(11)).thenReturn(java.util.Optional.of(enquiry));
++        when(bookings.findByBranchIdAndPartyDateAndPartySlotStartLessThanAndPartySlotEndGreaterThanAndStatusNot(
++                eq(7), eq(LocalDate.of(2026, 8, 10)), eq(LocalTime.of(15, 30)), eq(LocalTime.of(13, 0)), eq(BirthdayBooking.BookingStatus.Cancelled)))
++                .thenReturn(List.of(confirmed));
++
++        assertThrows(DuplicateResourceException.class,
++                () -> service.updateStatus(11, BirthdayBooking.BookingStatus.Confirmed));
++        verify(bookings, never()).save(any());
++    }

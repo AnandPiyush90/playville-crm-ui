@@ -16,7 +16,7 @@
 
       <label class="field-group">
         <span>Password</span>
-        <input type="password" formControlName="password" placeholder="••••••••" autocomplete="current-password" />
+        <input type="password" formControlName="password" placeholder="Password" autocomplete="current-password" />
       </label>
       <div class="field-error" *ngIf="form.controls['password'].invalid && form.controls['password'].touched">
         <span *ngIf="form.controls['password'].errors?.['required']">Password is required.</span>
@@ -29,14 +29,16 @@
       </label>
 
       <button type="submit" [disabled]="loading || form.invalid">
-        {{ loading ? 'Signing in…' : 'Sign in' }}
+        {{ loading ? 'Signing in...' : 'Sign in' }}
       </button>
-
-      <div class="form-message error" *ngIf="error">{{ error }}</div>
     </form>
 
     <footer class="login-footer">
       <p>Need help? Contact your Playville CRM administrator.</p>
     </footer>
+  </div>
+
+  <div class="form-message error" *ngIf="error" role="alert" aria-live="assertive">
+    {{ error }}
   </div>
 </section>

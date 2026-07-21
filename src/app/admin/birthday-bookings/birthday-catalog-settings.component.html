@@ -1,0 +1,35 @@
+<section class="page-shell catalog-settings">
+  <div class="page-header"><div><span class="eyebrow">Birthday booking settings</span><h2>Birthday offerings</h2><p class="subtitle">One clear catalogue for food, extras, services, branch prices, and stock-controlled items.</p></div></div>
+  <div class="role-flow"><div><strong>Admin</strong><span>Creates the master offering and links inventory SKUs.</span></div><div><strong>Manager</strong><span>Controls branch price, availability, and reservation.</span></div><div><strong>Staff</strong><span>Sees only approved offerings while preparing a quote.</span></div></div>
+  <app-loading-spinner *ngIf="loading" label="Loading birthday offerings..."></app-loading-spinner><p class="error" *ngIf="error">{{ error }}</p>
+
+  <form class="panel master-form" *ngIf="isAdmin && !loading" [formGroup]="form" (ngSubmit)="saveGlobal()">
+    <div class="section-heading"><div><h3>{{ editingId ? 'Edit master offering' : 'Create master offering' }}</h3><p>Use inventory linkage only for physical items that PlayVille receives and counts.</p></div><button class="button tertiary" type="button" (click)="clear()">Clear</button></div>
+    <div class="form-grid">
+      <label>Item code *<input formControlName="itemCode" placeholder="FOOD-JUICE" style="text-transform:uppercase" /></label>
+      <label>Category *<select formControlName="category"><option value="FOOD">Food</option><option value="ADD_ON">Add-on service</option><option value="EXTRA">Extra</option></select></label>
+      <label>Display name *<input formControlName="itemName" placeholder="Juice" /></label>
+      <label>Unit *<input formControlName="unitLabel" placeholder="bottle, plate, booking" /></label>
+      <label>Base price *<input type="number" min="0" step="0.01" formControlName="unitPrice" /></label>
+      <label>GST % *<input type="number" min="0" max="100" step="0.01" formControlName="taxRate" /></label>
+      <label>Inventory behavior *<select formControlName="inventoryMode"><option value="NONE">Service / do not track stock</option><option value="OPTIONAL">SKU linked, reservation optional</option><option value="REQUIRED">SKU linked, reservation expected</option></select></label>
+      <label>Inventory SKU<select formControlName="skuId"><option [ngValue]="null">No SKU</option><option *ngFor="let sku of skus" [ngValue]="sku.id">{{ sku.label }} · {{ sku.available }} available</option></select></label>
+      <label>Minimum order *<input type="number" min="0.001" step="1" formControlName="minimumOrderQuantity" /></label>
+      <label>Lead time (days) *<input type="number" min="0" formControlName="leadTimeDays" /></label>
+      <label class="wide">Description<textarea rows="2" formControlName="description"></textarea></label>
+      <label class="checkbox wide"><input type="checkbox" formControlName="active" /> Active in the master catalogue</label>
+    </div><div class="actions"><button class="button primary" type="submit" [disabled]="saving">{{ saving ? 'Saving…' : (editingId ? 'Update offering' : 'Create offering') }}</button></div>
+  </form>
+
+  <section class="panel" *ngIf="!loading"><div class="section-heading"><div><h3>Current branch menu</h3><p>Price overrides affect new quotes only. Confirmed quotes keep their original snapshot.</p></div><span>{{ items.length }} offerings</span></div>
+    <div class="offering-list"><article class="offering" *ngFor="let item of items"><div class="offering-main"><div><span class="category">{{ item.category.replace('_', ' ') }}</span><h4>{{ item.itemName }}</h4><p>{{ item.skuCode ? ('SKU ' + item.skuCode + ' · ' + (item.availableQuantity ?? 0) + ' available') : 'Service / non-stock offering' }}</p></div><button class="button tertiary" *ngIf="isAdmin" type="button" (click)="edit(item)">Edit master</button></div>
+      <div class="branch-grid" *ngIf="branchDrafts[item.id] as draft">
+        <label>Branch display name<input [(ngModel)]="draft.displayNameOverride" [ngModelOptions]="{standalone:true}" [placeholder]="item.itemName" /></label>
+        <label>Branch price<input type="number" min="0" step="0.01" [(ngModel)]="draft.unitPriceOverride" [ngModelOptions]="{standalone:true}" [placeholder]="item.baseUnitPrice || item.unitPrice" /></label>
+        <label class="checkbox"><input type="checkbox" [(ngModel)]="draft.available" [ngModelOptions]="{standalone:true}" /> Available to staff</label>
+        <label class="checkbox" [class.disabled]="!item.skuId"><input type="checkbox" [(ngModel)]="draft.reserveInventory" [ngModelOptions]="{standalone:true}" [disabled]="!item.skuId" /> Reserve stock on confirmation</label>
+        <button class="button secondary" type="button" (click)="saveBranch(item)" [disabled]="saving">Save branch settings</button>
+      </div><p class="snapshot-note">Base {{ (item.baseUnitPrice || item.unitPrice) | currency:'INR' }} · GST {{ item.taxRate }}% · Minimum {{ item.minimumOrderQuantity || 1 }} {{ item.unitLabel }} · Lead time {{ item.leadTimeDays || 0 }} day(s)</p>
+    </article></div>
+  </section>
+</section>

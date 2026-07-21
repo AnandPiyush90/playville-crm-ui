@@ -1,12 +1,13 @@
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { CrmApiService, PackageResponse, PurchaseRequest, PurchaseResponse } from '../crm-api.service';
 import { CustomerService, CustomerSummaryDto } from '../../customer.service';
 import { ToastService } from '../../toast/toast.service';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
+import { apiErrorMessage, controlError } from '../../shared/form-validation';
 
 @Component({
   selector: 'app-purchases',
@@ -23,13 +24,14 @@ export class PurchasesComponent implements OnInit {
   history: PurchaseResponse[] = [];
   loading = false;
   error = '';
+  private purchaseKey = '';
 
   form = this.fb.group({
     customerId: [null as number | null, Validators.required],
     packageId: [null as number | null, Validators.required],
     paymentMode: ['UPI', Validators.required],
     paymentReference: [''],
-    discountApplied: [0],
+    discountApplied: [0, Validators.min(0)],
     notes: [''],
   });
 
@@ -38,6 +40,7 @@ export class PurchasesComponent implements OnInit {
     private customersApi: CustomerService,
     private toast: ToastService,
     private route: ActivatedRoute,
+    private router: Router,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -124,17 +127,27 @@ export class PurchasesComponent implements OnInit {
     };
     this.loading = true;
     this.api
-      .createPurchase(payload)
+      .createPurchase(payload, this.purchaseKey || (this.purchaseKey = this.newKey()))
       .pipe(finalize(() => (this.loading = false)))
       .subscribe({
-        next: () => {
+        next: (purchase) => {
+          this.purchaseKey = '';
           this.toast.success('Package purchased successfully');
           this.form.patchValue({ packageId: null, paymentReference: '', discountApplied: 0, notes: '' });
           this.loadPurchases();
           this.loadLookups();
           this.loadHistory();
+          if (purchase.invoiceId) this.router.navigate(['/admin/invoices', purchase.invoiceId]);
         },
-        error: (err) => this.toast.error(err?.message || 'Purchase failed'),
+        error: (err) => this.toast.error(apiErrorMessage(err, 'Purchase failed')),
       });
+  }
+
+  fieldError(name: string, label: string): string {
+    return controlError(this.form.get(name), label);
+  }
+
+  private newKey(): string {
+    return globalThis.crypto?.randomUUID?.() ?? `purchase-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   }
 }

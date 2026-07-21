@@ -37,6 +37,47 @@
   gap: 1.25rem;
 }
 
+.entitlements-shell {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: start;
+}
+
+.section-heading h3,
+.section-heading p { margin: 0; }
+
+.section-heading p,
+.muted,
+.empty-entitlements { color: var(--text-muted); }
+
+.entitlement-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.entitlement-card {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-soft);
+}
+
+.entitlement-card small { color: var(--text-muted); }
+
 .kids-list {
   list-style: none;
   padding: 0;
@@ -97,4 +138,15 @@ textarea {
   border-radius: 0.9rem;
   padding: 0.9rem 1.1rem;
   cursor: pointer;
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+@media (max-width: 720px) {
+  .page-shell { padding: .9rem; }
+  .page-header, .section-heading { align-items: flex-start; flex-direction: column; }
+  .detail-grid, .entitlement-list { grid-template-columns: 1fr; }
 }

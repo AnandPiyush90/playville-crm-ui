@@ -1,0 +1,97 @@
+diff --git a/src/main/java/com/playville/crm/dto/birthday/BirthdayBranchPolicyRequest.java b/src/main/java/com/playville/crm/dto/birthday/BirthdayBranchPolicyRequest.java
+new file mode 100644
+--- /dev/null
++++ b/src/main/java/com/playville/crm/dto/birthday/BirthdayBranchPolicyRequest.java
+@@ -0,0 +1,21 @@
++package com.playville.crm.dto.birthday;
++import jakarta.validation.constraints.DecimalMin;
++import jakarta.validation.constraints.Size;
++import lombok.Getter;
++import lombok.Setter;
++import java.math.BigDecimal;
++@Getter @Setter
++public class BirthdayBranchPolicyRequest {
++    @DecimalMin("0.00") private BigDecimal extraKidPrice;
++    @DecimalMin("0.00") private BigDecimal extraAdultPrice;
++    @DecimalMin("0.00") private BigDecimal extraTime30MinPrice;
++    private Boolean enquiryCalendarEnabled;
++    @Size(max = 10000) private String cancellationPolicyJson;
++    @Size(max = 10000) private String refundPolicyJson;
++    @Size(max = 30) private String shareChannel;
++    @Size(max = 10000) private String shareSettingsJson;
++}
+diff --git a/src/main/java/com/playville/crm/dto/birthday/BirthdayBranchPolicyResponse.java b/src/main/java/com/playville/crm/dto/birthday/BirthdayBranchPolicyResponse.java
+new file mode 100644
+--- /dev/null
++++ b/src/main/java/com/playville/crm/dto/birthday/BirthdayBranchPolicyResponse.java
+@@ -0,0 +1,20 @@
++package com.playville.crm.dto.birthday;
++import lombok.Builder;
++import lombok.Getter;
++import java.math.BigDecimal;
++@Getter @Builder
++public class BirthdayBranchPolicyResponse {
++    private Integer branchId;
++    private BigDecimal extraKidPrice;
++    private BigDecimal extraAdultPrice;
++    private BigDecimal extraTime30MinPrice;
++    private Boolean enquiryCalendarEnabled;
++    private String cancellationPolicyJson;
++    private String refundPolicyJson;
++    private String shareChannel;
++    private String shareSettingsJson;
++}
+diff --git a/src/main/java/com/playville/crm/service/BirthdayBranchPolicyService.java b/src/main/java/com/playville/crm/service/BirthdayBranchPolicyService.java
+new file mode 100644
+--- /dev/null
++++ b/src/main/java/com/playville/crm/service/BirthdayBranchPolicyService.java
+@@ -0,0 +1,53 @@
++package com.playville.crm.service;
++import com.playville.crm.context.BranchContext;
++import com.playville.crm.dto.birthday.*;
++import com.playville.crm.entity.*;
++import com.playville.crm.exception.ResourceNotFoundException;
++import com.playville.crm.repository.*;
++import lombok.RequiredArgsConstructor;
++import org.springframework.stereotype.Service;
++import org.springframework.transaction.annotation.Transactional;
++@Service @RequiredArgsConstructor
++public class BirthdayBranchPolicyService {
++    private final BirthdayBranchPolicyRepository policyRepository;
++    private final BranchRepository branchRepository;
++    @Transactional public BirthdayBranchPolicyResponse get() { return response(policy()); }
++    @Transactional public BirthdayBranchPolicyResponse update(BirthdayBranchPolicyRequest request) {
++        BirthdayBranchPolicy policy = policy();
++        if (request.getExtraKidPrice() != null) policy.setExtraKidPrice(request.getExtraKidPrice());
++        if (request.getExtraAdultPrice() != null) policy.setExtraAdultPrice(request.getExtraAdultPrice());
++        if (request.getExtraTime30MinPrice() != null) policy.setExtraTime30MinPrice(request.getExtraTime30MinPrice());
++        if (request.getEnquiryCalendarEnabled() != null) policy.setEnquiryCalendarEnabled(request.getEnquiryCalendarEnabled());
++        if (request.getCancellationPolicyJson() != null) policy.setCancellationPolicyJson(request.getCancellationPolicyJson());
++        if (request.getRefundPolicyJson() != null) policy.setRefundPolicyJson(request.getRefundPolicyJson());
++        if (request.getShareChannel() != null) policy.setShareChannel(request.getShareChannel());
++        if (request.getShareSettingsJson() != null) policy.setShareSettingsJson(request.getShareSettingsJson());
++        return response(policyRepository.save(policy));
++    }
++    private BirthdayBranchPolicy policy() { Integer branchId = BranchContext.getBranchId(); return policyRepository.findByBranchId(branchId).orElseGet(() -> policyRepository.save(BirthdayBranchPolicy.builder().branch(branchRepository.findById(branchId).orElseThrow(() -> new ResourceNotFoundException("Branch", branchId))).build())); }
++    private BirthdayBranchPolicyResponse response(BirthdayBranchPolicy value) { return BirthdayBranchPolicyResponse.builder().branchId(value.getBranch().getId()).extraKidPrice(value.getExtraKidPrice()).extraAdultPrice(value.getExtraAdultPrice()).extraTime30MinPrice(value.getExtraTime30MinPrice()).enquiryCalendarEnabled(value.getEnquiryCalendarEnabled()).cancellationPolicyJson(value.getCancellationPolicyJson()).refundPolicyJson(value.getRefundPolicyJson()).shareChannel(value.getShareChannel()).shareSettingsJson(value.getShareSettingsJson()).build(); }
++}
+diff --git a/src/main/java/com/playville/crm/controller/BirthdayBranchPolicyController.java b/src/main/java/com/playville/crm/controller/BirthdayBranchPolicyController.java
+new file mode 100644
+--- /dev/null
++++ b/src/main/java/com/playville/crm/controller/BirthdayBranchPolicyController.java
+@@ -0,0 +1,20 @@
++package com.playville.crm.controller;
++import com.playville.crm.common.ApiResponse;
++import com.playville.crm.dto.birthday.*;
++import com.playville.crm.service.BirthdayBranchPolicyService;
++import jakarta.validation.Valid;
++import lombok.RequiredArgsConstructor;
++import org.springframework.http.ResponseEntity;
++import org.springframework.security.access.prepost.PreAuthorize;
++import org.springframework.web.bind.annotation.*;
++@RestController @RequestMapping("/birthday-booking-policy") @RequiredArgsConstructor
++public class BirthdayBranchPolicyController {
++    private final BirthdayBranchPolicyService service;
++    @GetMapping @PreAuthorize("hasAnyRole('admin','manager')") public ResponseEntity<ApiResponse<BirthdayBranchPolicyResponse>> get() { return ResponseEntity.ok(ApiResponse.success(service.get())); }
++    @PutMapping @PreAuthorize("hasAnyRole('admin','manager')") public ResponseEntity<ApiResponse<BirthdayBranchPolicyResponse>> update(@Valid @RequestBody BirthdayBranchPolicyRequest request) { return ResponseEntity.ok(ApiResponse.success("Birthday policy updated", service.update(request))); }
++}

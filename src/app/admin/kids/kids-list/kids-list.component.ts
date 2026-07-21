@@ -6,6 +6,7 @@ import { ToastService } from '../../../toast/toast.service';
 import { CrmStoreFacade } from '../../state/crm-store.facade';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
+import { apiErrorMessage, controlError } from '../../../shared/form-validation';
 
 @Component({
   selector: 'app-kids-list',
@@ -50,14 +51,21 @@ export class KidsListComponent implements OnInit {
   }
 
   addKid() {
-    if (!this.customer || this.form.invalid) return;
+    if (!this.customer || this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
     this.svc.addKid(this.customer.id, this.form.getRawValue() as any).subscribe({
       next: (kid) => {
         this.toast.success('Kid added');
         this.customer?.kids?.push(kid);
         this.form.reset({ gender: 'Male' });
       },
-      error: (err) => this.toast.error(err?.message || 'Unable to add kid'),
+      error: (err) => this.toast.error(apiErrorMessage(err, 'Unable to add kid')),
     });
+  }
+
+  fieldError(name: string, label: string): string {
+    return controlError(this.form.get(name), label);
   }
 }

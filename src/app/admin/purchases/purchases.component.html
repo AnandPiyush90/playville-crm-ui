@@ -14,6 +14,7 @@
           <option [ngValue]="null">Select customer</option>
           <option *ngFor="let c of customers" [ngValue]="c.id">{{ c.parentName }} - {{ c.phoneNumber }}</option>
         </select>
+        <span class="field-error" *ngIf="fieldError('customerId', 'Customer')">{{ fieldError('customerId', 'Customer') }}</span>
       </label>
       <label>
         Package
@@ -21,6 +22,7 @@
           <option [ngValue]="null">Select package</option>
           <option *ngFor="let p of packages" [ngValue]="p.id">{{ p.packageName }} - {{ p.totalPrice }}</option>
         </select>
+        <span class="field-error" *ngIf="fieldError('packageId', 'Package')">{{ fieldError('packageId', 'Package') }}</span>
       </label>
       <label>
         Payment mode
@@ -32,7 +34,7 @@
         </select>
       </label>
       <label>Reference<input formControlName="paymentReference" /></label>
-      <label>Discount<input type="number" formControlName="discountApplied" /></label>
+      <label>Discount<input type="number" formControlName="discountApplied" /><span class="field-error" *ngIf="fieldError('discountApplied', 'Discount')">{{ fieldError('discountApplied', 'Discount') }}</span></label>
       <label>Notes<input formControlName="notes" /></label>
     </div>
     <button class="button primary" type="submit" [disabled]="loading || form.invalid">Purchase package</button>
@@ -40,7 +42,7 @@
 
   <section class="panel" *ngIf="history.length">
     <h3>Selected customer history</h3>
-    <table><tr *ngFor="let h of history"><td>{{ h.packageName }}</td><td>{{ h.paymentMode }}</td><td>{{ h.balanceBefore }} -> {{ h.balanceAfter }}</td><td>{{ h.createdAt }}</td></tr></table>
+    <table><tr *ngFor="let h of history"><td>{{ h.packageName }}</td><td>{{ h.paymentMode }}</td><td>{{ h.balanceBefore }} -> {{ h.balanceAfter }}</td><td>{{ h.createdAt | date:'medium' }}</td><td><a class="button tertiary" *ngIf="h.invoiceId" [href]="'/admin/invoices/' + h.invoiceId">{{ h.invoiceNumber || 'Invoice' }}</a></td></tr></table>
   </section>
 
   <section class="panel">
@@ -49,14 +51,15 @@
     <div *ngIf="error" class="error">{{ error }}</div>
     <div *ngIf="!loading && !error && purchases.length === 0" class="loading">No purchases found.</div>
     <table *ngIf="purchases.length">
-      <thead><tr><th>Customer</th><th>Package</th><th>Payment</th><th>Balance</th><th>Date</th></tr></thead>
+      <thead><tr><th>Customer</th><th>Package</th><th>Payment</th><th>Balance</th><th>Date</th><th>Receipt</th></tr></thead>
       <tbody>
         <tr *ngFor="let p of purchases">
           <td>{{ p.parentName || p.customerId }}</td>
           <td>{{ p.packageName || p.packageId }}</td>
           <td>{{ p.paymentMode }} {{ p.amountPaid ?? '' }}</td>
           <td>{{ p.balanceBefore ?? '-' }} -> {{ p.balanceAfter ?? '-' }}</td>
-          <td>{{ p.createdAt || '-' }}</td>
+          <td>{{ p.createdAt ? (p.createdAt | date:'medium') : '-' }}</td>
+          <td><a *ngIf="p.invoiceId" class="button tertiary" [href]="'/admin/invoices/' + p.invoiceId">{{ p.invoiceNumber || 'View invoice' }}</a><span *ngIf="!p.invoiceId">Legacy purchase</span></td>
         </tr>
       </tbody>
     </table>

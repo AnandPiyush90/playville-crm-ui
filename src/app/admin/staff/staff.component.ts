@@ -5,6 +5,7 @@ import { finalize } from 'rxjs/operators';
 import { CreateStaffRequest, CrmApiService, StaffDto } from '../crm-api.service';
 import { ToastService } from '../../toast/toast.service';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
+import { apiErrorMessage, controlError, optionalPhoneValidator } from '../../shared/form-validation';
 
 @Component({
   selector: 'app-staff',
@@ -20,10 +21,10 @@ export class StaffComponent implements OnInit {
   error = '';
   form = this.fb.group({
     fullName: ['', Validators.required],
-    email: [''],
-    phone: [''],
-    username: ['', Validators.required],
-    password: ['', Validators.required],
+    email: ['', Validators.email],
+    phone: ['', optionalPhoneValidator],
+    username: ['', [Validators.required, Validators.minLength(4)]],
+    password: ['', [Validators.required, Validators.minLength(8)]],
     role: ['staff'],
   });
 
@@ -62,7 +63,10 @@ export class StaffComponent implements OnInit {
   }
 
   create() {
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
     this.loading = true;
     this.api.createStaff(this.form.getRawValue() as CreateStaffRequest).pipe(finalize(() => (this.loading = false))).subscribe({
       next: () => {
@@ -70,8 +74,12 @@ export class StaffComponent implements OnInit {
         this.form.reset({ role: 'staff' });
         this.load();
       },
-      error: (err) => this.toast.error(err?.message || 'Unable to create staff'),
+      error: (err) => this.toast.error(apiErrorMessage(err, 'Unable to create staff')),
     });
+  }
+
+  fieldError(name: string, label: string): string {
+    return controlError(this.form.get(name), label);
   }
 
   deactivate(row: StaffDto) {
