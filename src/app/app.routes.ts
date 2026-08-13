@@ -29,10 +29,12 @@ import { AuditReportComponent } from './admin/audit/audit-report.component';
 import { EmailTemplatesComponent } from './admin/email-templates/email-templates.component';
 import { EmailSettingsComponent } from './admin/email-settings/email-settings.component';
 import { EmailDeliveriesComponent } from './admin/email-deliveries/email-deliveries.component';
+import { PublicDisclaimerComponent } from './public/public-disclaimer.component';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
   { path: 'login', component: LoginComponent },
+  { path: 'public/disclaimer/:token', component: PublicDisclaimerComponent },
   { path: 'dashboard', component: DashboardComponent },
   {
     path: 'admin',

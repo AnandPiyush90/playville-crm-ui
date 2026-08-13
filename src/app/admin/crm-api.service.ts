@@ -107,6 +107,15 @@ export interface EnquiryResponse extends EnquiryRequest {
   convertedCustomerId?: number;
 }
 
+export interface DisclaimerTemplateView {
+  id: number;
+  status: string;
+  templateCode?: string;
+  version?: string;
+  title?: string;
+  contentHtml?: string;
+}
+
 export interface BranchDto {
   id: number;
   branchCode: string;
@@ -137,6 +146,11 @@ export interface BranchDto {
   whatsappInvoiceTemplateName?: string;
   whatsappLanguageCode?: string;
   disclaimerRequiredForPhysicalVisit?: boolean;
+  tabletSignatureEnabled?: boolean;
+  emailConfirmationEnabled?: boolean;
+  disclaimerEmailLinkTtlHours?: number;
+  disclaimerResignOnNewVersion?: boolean;
+  activeDisclaimerTemplateId?: number | null;
   active?: boolean;
 }
 
@@ -287,6 +301,14 @@ export class CrmApiService {
   listBranches() { return this.get<BranchDto[]>('/branches'); }
   getBranch(id: number) { return this.get<BranchDto>(`/branches/${id}`); }
   updateBranch(id: number, payload: Partial<BranchDto>) { return this.put<BranchDto>(`/branches/${id}`, payload); }
+  listDisclaimerTemplates() { return this.get<DisclaimerTemplateView[]>('/disclaimer-templates'); }
+  createDisclaimerTemplate(payload: { templateCode: string; version: string; title: string; contentHtml: string }) {
+    return this.post<DisclaimerTemplateView>('/disclaimer-templates', payload);
+  }
+  updateDisclaimerTemplate(id: number, payload: { templateCode: string; version: string; title: string; contentHtml: string }) {
+    return this.put<DisclaimerTemplateView>(`/disclaimer-templates/${id}`, payload);
+  }
+  publishDisclaimerTemplate(id: number) { return this.post<DisclaimerTemplateView>(`/disclaimer-templates/${id}/publish`, {}); }
 
   listStaff() { return this.get<StaffDto[]>('/staff'); }
   createStaff(payload: CreateStaffRequest) { return this.post<StaffDto>('/staff', payload); }

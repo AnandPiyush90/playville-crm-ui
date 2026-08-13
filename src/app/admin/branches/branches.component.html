@@ -59,8 +59,40 @@
         <label>WhatsApp phone number ID <small>Required when enabled</small><input formControlName="whatsappPhoneNumberId" inputmode="numeric" placeholder="Meta phone number ID" /><span class="field-error" *ngIf="fieldError('whatsappPhoneNumberId', 'WhatsApp phone number ID')">Use the numeric phone number ID from Meta</span></label>
         <label>Approved template name <small>Optional</small><input formControlName="whatsappInvoiceTemplateName" placeholder="playville_invoice" /><span class="field-error" *ngIf="fieldError('whatsappInvoiceTemplateName', 'Template name')">Use lowercase letters, numbers, and underscores</span></label>
         <label>Template language <small>Optional</small><input formControlName="whatsappLanguageCode" placeholder="en" /><span class="field-error" *ngIf="fieldError('whatsappLanguageCode', 'Template language')">Use a Meta language code such as en or en_US</span></label>
-        <div class="wide section-heading"><h4>Guardian disclaimer</h4><p>Choose whether a current signed disclaimer is mandatory before a family can start a physical visit at this branch.</p></div>
-        <label class="wide checkbox"><input type="checkbox" formControlName="disclaimerRequiredForPhysicalVisit" /> Require a signed guardian disclaimer for trials, package visits, and check-ins</label>
+        <div class="wide section-heading"><h4>Guardian disclaimer</h4><p>When required, staff must collect a tablet/mobile signature or send a consent email before a physical visit can be created.</p></div>
+        <div class="wide policy-toggle" role="radiogroup" aria-label="Disclaimer requirement">
+          <button type="button" class="policy-option" role="radio" [attr.aria-checked]="form.controls.disclaimerRequiredForPhysicalVisit.value === true" [class.selected]="form.controls.disclaimerRequiredForPhysicalVisit.value === true" (click)="setDisclaimerRequired(true)"><span class="policy-indicator"></span><span><strong>Required</strong><small>Trials, package visits, and check-ins need a current signed disclaimer.</small></span></button>
+          <button type="button" class="policy-option" role="radio" [attr.aria-checked]="form.controls.disclaimerRequiredForPhysicalVisit.value === false" [class.selected]="form.controls.disclaimerRequiredForPhysicalVisit.value === false" (click)="setDisclaimerRequired(false)"><span class="policy-indicator"></span><span><strong>Not required</strong><small>Staff can onboard and check in families without a signature.</small></span></button>
+        </div>
+        <label class="wide checkbox"><input type="checkbox" formControlName="tabletSignatureEnabled" /> Allow signing on this tablet or mobile device</label>
+        <label class="wide checkbox"><input type="checkbox" formControlName="emailConfirmationEnabled" /> Allow staff to send a secure email consent link</label>
+        <label>Email link expiry hours<input type="number" min="1" max="72" formControlName="disclaimerEmailLinkTtlHours" /></label>
+        <label class="wide checkbox"><input type="checkbox" formControlName="disclaimerResignOnNewVersion" /> Ask families to re-sign when a new template version becomes active</label>
+        <label class="wide">Active published template
+          <select formControlName="activeDisclaimerTemplateId">
+            <option [ngValue]="null">Select a published template</option>
+            <option *ngFor="let template of publishedTemplates()" [ngValue]="template.id">{{ template.title }} · v{{ template.version }}</option>
+          </select>
+        </label>
+        <div class="wide template-panel">
+          <div class="template-heading"><strong>Disclaimer templates</strong><span>Create a draft, publish it, then select it above and save branch settings.</span></div>
+          <div class="template-list" *ngIf="templates.length">
+            <div class="template-row" *ngFor="let template of templates">
+              <div><strong>{{ template.title }}</strong><small>{{ template.templateCode }} · v{{ template.version }} · {{ template.status }}</small></div>
+              <div class="template-actions">
+                <button class="button tertiary" type="button" *ngIf="template.status === 'DRAFT'" (click)="editTemplate(template)">Edit</button>
+                <button class="button secondary" type="button" *ngIf="template.status === 'DRAFT'" (click)="publishTemplate(template)" [disabled]="templateBusy">Publish</button>
+              </div>
+            </div>
+          </div>
+          <div class="template-editor">
+            <label>Template code<input [formControl]="templateCodeControl" /></label>
+            <label>Version<input [formControl]="templateVersionControl" /></label>
+            <label class="wide">Title<input [formControl]="templateTitleControl" /></label>
+            <label class="wide">Content HTML<textarea [formControl]="templateContentControl" rows="6"></textarea></label>
+            <button class="button secondary" type="button" (click)="saveTemplate()" [disabled]="templateBusy">{{ editingTemplateId ? 'Update draft' : 'Save draft template' }}</button>
+          </div>
+        </div>
       </div>
       <div class="save-bar"><span>Changes apply only to {{ selected.branchName }}.</span><button class="button primary" type="submit" [disabled]="loading || form.invalid">Save branch settings</button></div>
     </form>

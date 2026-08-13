@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { CustomerService, CustomerDto, CreateKidRequest, CustomerEntitlement, KidDto } from '../../../customer.service';
+import { CustomerService, CustomerDto, CreateKidRequest, CustomerEntitlement, DisclaimerView, KidDto } from '../../../customer.service';
 import { ToastService } from '../../../toast/toast.service';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { apiErrorMessage, controlError } from '../../../shared/form-validation';
@@ -19,6 +19,7 @@ export class CustomerViewComponent implements OnInit {
   entitlementsLoading = false;
   error = '';
   entitlements: CustomerEntitlement[] = [];
+  acceptances: DisclaimerView[] = [];
   kidForm: FormGroup;
 
   constructor(
@@ -52,6 +53,7 @@ export class CustomerViewComponent implements OnInit {
         this.customer = customer;
         this.loading = false;
         this.loadEntitlements(customer.id);
+        this.loadAcceptances(customer.id);
       },
       error: (err: any) => {
         this.loading = false;
@@ -100,6 +102,13 @@ export class CustomerViewComponent implements OnInit {
         this.entitlements = [];
         this.entitlementsLoading = false;
       },
+    });
+  }
+
+  private loadAcceptances(customerId: number) {
+    this.svc.listDisclaimerAcceptances(customerId).subscribe({
+      next: (rows) => { this.acceptances = Array.isArray(rows) ? rows : []; },
+      error: () => { this.acceptances = []; },
     });
   }
 

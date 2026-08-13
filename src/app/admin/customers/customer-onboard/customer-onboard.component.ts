@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, ElementRef, OnDestroy, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { BranchDisclaimerConfig, CustomerOnboardingRequest, CustomerService, CreateKidRequest, DisclaimerView, VisitPurpose } from '../../../customer.service';
 import { Router } from '@angular/router';
 import { ToastService } from '../../../toast/toast.service';
@@ -27,13 +28,20 @@ export class CustomerOnboardComponent implements OnDestroy {
   disclaimerBusy = false;
   emailSent = false;
   signerName = '';
-  signerRelationship = 'Parent / Guardian';
+  signerRelationship = 'FATHER';
   acceptedTerms = false;
+  disclaimerHtml?: SafeHtml;
+  relationships = [
+    { value: 'MOTHER', label: 'Mother' },
+    { value: 'FATHER', label: 'Father' },
+    { value: 'LEGAL_GUARDIAN', label: 'Legal guardian' },
+    { value: 'OTHER', label: 'Other' },
+  ];
   private drawing = false;
   private signatureDrawn = false;
   private pollTimer?: ReturnType<typeof setInterval>;
 
-  constructor(private fb: FormBuilder, private svc: CustomerService, private router: Router, private toast: ToastService, private cdr: ChangeDetectorRef) {
+  constructor(private fb: FormBuilder, private svc: CustomerService, private router: Router, private toast: ToastService, private cdr: ChangeDetectorRef, private sanitizer: DomSanitizer) {
     this.form = this.fb.group({
       parentName: ['', [Validators.required]],
       phoneNumber: ['', [Validators.required, optionalPhoneValidator]],
@@ -48,7 +56,14 @@ export class CustomerOnboardComponent implements OnDestroy {
       trialNotes: [''],
       kids: this.fb.array([this.createKidFormGroup()]),
     });
-    this.svc.getDisclaimerConfig().subscribe({ next: config => { this.disclaimerConfig = config; this.cdr.detectChanges(); }, error: () => { this.disclaimerConfig = { disclaimerRequiredForPhysicalVisit: true, tabletSignatureEnabled: true, emailConfirmationEnabled: true }; this.cdr.detectChanges(); } });
+    this.svc.getDisclaimerConfig().subscribe({
+      next: config => { this.disclaimerConfig = config; this.cdr.detectChanges(); },
+      error: () => {
+        this.disclaimerConfig = { disclaimerRequiredForPhysicalVisit: true, tabletSignatureEnabled: true, emailConfirmationEnabled: false, configurationReady: false };
+        this.toast.error('Unable to load branch disclaimer settings. Physical onboarding stays locked until settings load.');
+        this.cdr.detectChanges();
+      },
+    });
   }
 
   ngOnDestroy() { if (this.pollTimer) clearInterval(this.pollTimer); }
@@ -161,17 +176,18 @@ export class CustomerOnboardComponent implements OnDestroy {
   }
 
   requiresDisclaimer() { return this.visitPurpose !== 'REGISTRATION_ONLY' && (this.disclaimerConfig?.disclaimerRequiredForPhysicalVisit ?? true); }
-  canPrepareDisclaimer() { return this.form.controls['parentName'].valid && this.form.controls['phoneNumber'].valid && this.kids.valid && (!this.emailSent || !!this.form.controls['email'].value); }
+  disclaimerReady() { return Boolean(this.disclaimerConfig?.configurationReady); }
+  canPrepareDisclaimer() { return this.form.controls['parentName'].valid && this.form.controls['phoneNumber'].valid && this.kids.valid && this.disclaimerReady(); }
   prepareDisclaimer(channel: 'TABLET' | 'EMAIL') {
-    if (!this.canPrepareDisclaimer()) { this.form.markAllAsTouched(); this.toast.error('Complete guardian and child details first.'); return; }
-    if (channel === 'EMAIL' && this.form.controls['email'].invalid || channel === 'EMAIL' && !this.form.controls['email'].value) { this.toast.error('A valid guardian email is required.'); return; }
+    if (!this.canPrepareDisclaimer()) { this.form.markAllAsTouched(); this.toast.error(this.disclaimerReady() ? 'Complete guardian and child details first.' : 'Publish and assign an active disclaimer template in Branch Settings first.'); return; }
+    if (channel === 'EMAIL' && (this.form.controls['email'].invalid || !this.form.controls['email'].value)) { this.toast.error('A valid guardian email is required.'); return; }
     this.disclaimerBusy = true; const raw = this.form.getRawValue();
     this.svc.createDisclaimerDraft({ parentName: raw.parentName, phoneNumber: raw.phoneNumber, email: raw.email?.trim() || undefined, visitPurpose: raw.visitPurpose, children: raw.kids }).subscribe({
       next: draft => { this.disclaimerDraftId = draft.id; channel === 'TABLET' ? this.openTablet(draft.id) : this.sendEmail(draft.id); },
       error: err => this.disclaimerFailure(err, 'Unable to prepare the disclaimer.'),
     });
   }
-  private openTablet(draftId: number) { this.svc.requestTabletSignature(draftId).subscribe({ next: request => this.svc.getTabletDisclaimer(request.id).subscribe({ next: view => { this.disclaimerRequest = view; this.disclaimerBusy = false; this.cdr.detectChanges(); setTimeout(() => this.clearSignature()); }, error: err => this.disclaimerFailure(err, 'Unable to load the disclaimer.') }), error: err => this.disclaimerFailure(err, 'Unable to start tablet signing.') }); }
+  private openTablet(draftId: number) { this.svc.requestTabletSignature(draftId).subscribe({ next: request => this.svc.getTabletDisclaimer(request.id).subscribe({ next: view => { this.disclaimerRequest = view; this.disclaimerHtml = this.sanitizer.bypassSecurityTrustHtml(view.contentHtml || ''); this.disclaimerBusy = false; this.cdr.detectChanges(); setTimeout(() => this.clearSignature()); }, error: err => this.disclaimerFailure(err, 'Unable to load the disclaimer.') }), error: err => this.disclaimerFailure(err, 'Unable to start tablet signing.') }); }
   private sendEmail(draftId: number) { this.svc.requestDisclaimerEmail(draftId).subscribe({ next: () => { this.disclaimerBusy = false; this.emailSent = true; this.toast.success('Consent email sent. Waiting for the guardian to accept.'); this.pollTimer = setInterval(() => this.checkEmailConsent(), 4000); this.cdr.detectChanges(); }, error: err => this.disclaimerFailure(err, 'Unable to send the disclaimer email.') }); }
   checkEmailConsent() { if (!this.disclaimerDraftId) return; this.svc.getDisclaimerDraft(this.disclaimerDraftId).subscribe({ next: draft => { if (draft.status === 'SIGNED' && draft.acceptanceId) { this.disclaimerAcceptanceId = draft.acceptanceId; this.emailSent = false; if (this.pollTimer) clearInterval(this.pollTimer); this.toast.success('Email consent received.'); this.cdr.detectChanges(); } } }); }
   signatureStart(event: PointerEvent) { const canvas = this.signatureCanvas?.nativeElement; if (!canvas) return; this.drawing = true; canvas.setPointerCapture(event.pointerId); const p = this.point(event, canvas); const context = canvas.getContext('2d')!; context.beginPath(); context.moveTo(p.x, p.y); }

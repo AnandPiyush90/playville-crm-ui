@@ -170,7 +170,19 @@ textarea {
 }
 
 textarea { min-height: 5.5rem; resize: vertical; }
-input[type='checkbox'], input[type='radio'] { width: 1rem; min-height: 1rem; padding: 0; accent-color: var(--brand-blue); }
+input[type='checkbox'],
+input[type='radio'] {
+  width: 1.05rem !important;
+  min-width: 1.05rem !important;
+  max-width: 1.05rem !important;
+  min-height: 1.05rem !important;
+  height: 1.05rem !important;
+  padding: 0 !important;
+  margin: 0.15rem 0 0;
+  flex-shrink: 0;
+  accent-color: var(--brand-blue);
+  cursor: pointer;
+}
 
 input:focus,
 select:focus,

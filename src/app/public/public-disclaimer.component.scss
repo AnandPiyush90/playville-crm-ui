@@ -1,0 +1,9 @@
+.public-shell { max-width: 720px; margin: 2rem auto; padding: 1.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; display: grid; gap: 1rem; }
+header span { color: var(--brand-blue-strong); font-weight: 800; text-transform: uppercase; font-size: 0.75rem; }
+h1, p { margin: 0.2rem 0; }
+.content { max-height: 22rem; overflow: auto; padding: 1rem; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface-soft); line-height: 1.5; }
+label { display: grid; gap: 0.4rem; font-weight: 700; }
+.accept { display: flex; align-items: center; gap: 0.6rem; font-weight: 600; }
+.error { color: var(--danger); }
+.success { color: var(--success); font-weight: 700; }
+.button.primary { justify-self: start; }

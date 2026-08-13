@@ -32,6 +32,14 @@
     </div>
   </div>
 
+  <section class="entitlements-shell" *ngIf="acceptances.length">
+    <div class="section-heading"><div><h3>Guardian disclaimer</h3><p>Current and historical signed versions for this family.</p></div></div>
+    <div class="info-card" *ngFor="let acceptance of acceptances">
+      <p><strong>{{ acceptance.title || 'Disclaimer' }}</strong> · {{ acceptance.status }}</p>
+      <p>Signed by {{ acceptance.signerName }} ({{ acceptance.signerRelationship }}) on {{ acceptance.acceptedAt | date:'medium' }}</p>
+    </div>
+  </section>
+
   <section class="entitlements-shell" *ngIf="customer">
     <div class="section-heading">
       <div>

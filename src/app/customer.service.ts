@@ -99,6 +99,11 @@ export interface BranchDisclaimerConfig {
   disclaimerRequiredForPhysicalVisit: boolean;
   tabletSignatureEnabled: boolean;
   emailConfirmationEnabled: boolean;
+  emailLinkTtlHours?: number;
+  disclaimerResignOnNewVersion?: boolean;
+  activeDisclaimerTemplateId?: number | null;
+  activeDisclaimerTemplateTitle?: string | null;
+  configurationReady?: boolean;
 }
 
 export interface CustomerOnboardingRequest {
@@ -229,8 +234,7 @@ export class CustomerService {
   }
 
   getDisclaimerConfig(): Observable<BranchDisclaimerConfig> {
-    const branchId = this.auth.getBranchId();
-    return this.http.get<any>(`${this.base}/branches/${branchId}`, { headers: this.authHeaders() }).pipe(map(r => this.unwrap<BranchDisclaimerConfig>(r)));
+    return this.http.get<any>(`${this.base}/branches/current/disclaimer-settings`, { headers: this.authHeaders() }).pipe(map(r => this.unwrap<BranchDisclaimerConfig>(r)));
   }
 
   createDisclaimerDraft(payload: { parentName: string; phoneNumber: string; email?: string; visitPurpose: VisitPurpose; children: CreateKidRequest[] }) {
@@ -245,4 +249,9 @@ export class CustomerService {
   acceptTabletDisclaimer(requestId: number, payload: { signerName: string; signerRelationship: string; confirmedReadAndAccepted: boolean; signatureDataUrl: string }) { return this.http.post<any>(`${this.base}/disclaimer-signing-requests/${requestId}/tablet-acceptance`, payload, { headers: this.authHeaders() }).pipe(map(r => this.unwrap<DisclaimerView>(r))); }
   requestDisclaimerEmail(draftId: number) { return this.http.post<any>(`${this.base}/customer-onboarding/drafts/${draftId}/email-request`, {}, { headers: this.authHeaders().set('Idempotency-Key', this.createIdempotencyKey()) }).pipe(map(r => this.unwrap<DisclaimerView>(r))); }
   getDisclaimerDraft(draftId: number) { return this.http.get<any>(`${this.base}/customer-onboarding/drafts/${draftId}`, { headers: this.authHeaders() }).pipe(map(r => this.unwrap<DisclaimerView>(r))); }
+  listDisclaimerAcceptances(customerId: number) { return this.http.get<any>(`${this.base}/customers/${customerId}/disclaimer-acceptances`, { headers: this.authHeaders() }).pipe(map(r => this.unwrap<DisclaimerView[]>(r))); }
+  getPublicDisclaimer(token: string) { return this.http.get<any>(`${this.base}/public/disclaimer/${encodeURIComponent(token)}`).pipe(map(r => this.unwrap<DisclaimerView>(r))); }
+  acceptPublicDisclaimer(token: string, payload: { signerName: string; signerRelationship: string; confirmedReadAndAccepted: boolean }) {
+    return this.http.post<any>(`${this.base}/public/disclaimer/${encodeURIComponent(token)}/accept`, payload).pipe(map(r => this.unwrap<DisclaimerView>(r)));
+  }
 }
