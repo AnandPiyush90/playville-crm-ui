@@ -80,6 +80,25 @@ export interface OnboardingCustomerRequest extends CreateCustomerRequest {
   emergencyContactPhone?: string;
   marketingConsent?: boolean;
   disclaimerVersion?: string;
+  disclaimerAcceptanceId?: number;
+}
+
+export interface DisclaimerView {
+  id: number;
+  acceptanceId?: number;
+  status: string;
+  title?: string;
+  contentHtml?: string;
+  channel?: string;
+  email?: string;
+  expiresAt?: string;
+  acceptedAt?: string;
+}
+
+export interface BranchDisclaimerConfig {
+  disclaimerRequiredForPhysicalVisit: boolean;
+  tabletSignatureEnabled: boolean;
+  emailConfirmationEnabled: boolean;
 }
 
 export interface CustomerOnboardingRequest {
@@ -208,4 +227,22 @@ export class CustomerService {
     const headers = this.authHeaders().set('Idempotency-Key', idempotencyKey);
     return this.http.post<any>(`${this.base}/customer-onboarding`, payload, { headers }).pipe(map((r) => this.unwrap<CustomerOnboardingResponse>(r)));
   }
+
+  getDisclaimerConfig(): Observable<BranchDisclaimerConfig> {
+    const branchId = this.auth.getBranchId();
+    return this.http.get<any>(`${this.base}/branches/${branchId}`, { headers: this.authHeaders() }).pipe(map(r => this.unwrap<BranchDisclaimerConfig>(r)));
+  }
+
+  createDisclaimerDraft(payload: { parentName: string; phoneNumber: string; email?: string; visitPurpose: VisitPurpose; children: CreateKidRequest[] }) {
+    return this.http.post<any>(`${this.base}/customer-onboarding/drafts`, payload, { headers: this.authHeaders().set('Idempotency-Key', this.createIdempotencyKey()) }).pipe(map(r => this.unwrap<DisclaimerView>(r)));
+  }
+
+  requestTabletSignature(draftId: number) {
+    return this.http.post<any>(`${this.base}/customer-onboarding/drafts/${draftId}/tablet-request`, {}, { headers: this.authHeaders().set('Idempotency-Key', this.createIdempotencyKey()) }).pipe(map(r => this.unwrap<DisclaimerView>(r)));
+  }
+
+  getTabletDisclaimer(requestId: number) { return this.http.get<any>(`${this.base}/disclaimer-signing-requests/${requestId}/tablet-view`, { headers: this.authHeaders() }).pipe(map(r => this.unwrap<DisclaimerView>(r))); }
+  acceptTabletDisclaimer(requestId: number, payload: { signerName: string; signerRelationship: string; confirmedReadAndAccepted: boolean; signatureDataUrl: string }) { return this.http.post<any>(`${this.base}/disclaimer-signing-requests/${requestId}/tablet-acceptance`, payload, { headers: this.authHeaders() }).pipe(map(r => this.unwrap<DisclaimerView>(r))); }
+  requestDisclaimerEmail(draftId: number) { return this.http.post<any>(`${this.base}/customer-onboarding/drafts/${draftId}/email-request`, {}, { headers: this.authHeaders().set('Idempotency-Key', this.createIdempotencyKey()) }).pipe(map(r => this.unwrap<DisclaimerView>(r))); }
+  getDisclaimerDraft(draftId: number) { return this.http.get<any>(`${this.base}/customer-onboarding/drafts/${draftId}`, { headers: this.authHeaders() }).pipe(map(r => this.unwrap<DisclaimerView>(r))); }
 }

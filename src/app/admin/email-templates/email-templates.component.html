@@ -1,0 +1,57 @@
+<section class="page-shell email-templates-page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">System settings</span>
+      <h2>Email templates</h2>
+      <p class="subtitle">Personalize the emails customers receive from this branch. Variables are filled automatically when an email is queued.</p>
+    </div>
+    <nav class="settings-nav"><a routerLink="/admin/email-settings">Configuration</a><a class="active" routerLink="/admin/email-templates">Templates</a><a routerLink="/admin/email-deliveries">Delivery history</a></nav>
+  </header>
+
+  <app-loading-spinner *ngIf="loading" label="Loading email templates..."></app-loading-spinner>
+  <div class="error-banner" *ngIf="error && !loading">{{ error }}</div>
+  <section class="empty-state panel" *ngIf="!loading && !error && templates.length === 0"><h3>No templates available</h3><p>Email events will appear here when they are enabled by the system.</p></section>
+
+  <div class="template-list" *ngIf="!loading">
+    <article class="template-card" *ngFor="let template of templates; trackBy: trackByKey" [class.open]="openKey === template.key">
+      <button class="template-summary" type="button" (click)="open(template.key)" [attr.aria-expanded]="openKey === template.key" [attr.aria-controls]="'template-' + template.key">
+        <span class="template-icon" aria-hidden="true">✉</span>
+        <span class="summary-copy"><strong>{{ template.name }}</strong><small>{{ template.description }}</small></span>
+        <span class="badge" [class.customized]="template.customized">{{ template.customized ? 'Customized' : 'Default' }}</span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </button>
+
+      <div class="template-editor" *ngIf="openKey === template.key" [id]="'template-' + template.key">
+        <form [formGroup]="form" (ngSubmit)="save()">
+          <div class="editor-grid">
+            <section class="edit-column">
+              <div class="field-heading"><label for="email-subject">Email subject</label><span>{{ form.controls.subject.value?.length || 0 }}/300</span></div>
+              <input #subjectInput id="email-subject" formControlName="subject" (focus)="activeField = 'subject'" autocomplete="off" />
+              <span class="field-error" *ngIf="form.controls.subject.touched && form.controls.subject.hasError('required')">Email subject is required.</span>
+
+              <div class="field-heading body-heading"><label for="email-body">Message</label><span>{{ form.controls.bodyText.value?.length || 0 }}/10,000</span></div>
+              <textarea #bodyInput id="email-body" formControlName="bodyText" rows="12" (focus)="activeField = 'bodyText'" spellcheck="true"></textarea>
+              <span class="field-error" *ngIf="form.controls.bodyText.touched && form.controls.bodyText.hasError('required')">Email message is required.</span>
+              <div class="variable-error" *ngIf="unknownVariables().length">Remove unsupported {{ unknownVariables().length === 1 ? 'variable' : 'variables' }}: <strong>{{ unknownVariables().join(', ') }}</strong></div>
+
+              <section class="variables-panel" aria-labelledby="variables-title">
+                <div><h4 id="variables-title">Available variables</h4><p>Click a variable to insert it into the {{ activeField === 'subject' ? 'subject' : 'message' }}.</p></div>
+                <div class="variable-chips"><button type="button" *ngFor="let variable of template.variables" (click)="insertVariable(variable.key)" [title]="variable.label + ' · Example: ' + variable.example"><code>{{ '{{' + variable.key + '}}' }}</code><span>{{ variable.label }}</span></button></div>
+              </section>
+            </section>
+
+            <aside class="preview-column" aria-live="polite">
+              <div class="preview-heading"><div><span class="eyebrow">Live preview</span><h3>Customer view</h3></div><span class="preview-dot">Example data</span></div>
+              <div class="email-preview"><div class="preview-brand"><span>PV</span><strong>PlayVille</strong></div><div class="preview-meta"><small>Subject</small><strong>{{ previewSubject() || 'Your subject will appear here' }}</strong></div><div class="preview-message">{{ previewBody() || 'Your email message will appear here.' }}</div><footer>This preview does not send an email.</footer></div>
+            </aside>
+          </div>
+
+          <footer class="editor-actions">
+            <div class="save-state"><span *ngIf="hasChanges()">● Unsaved changes</span><span *ngIf="!hasChanges() && template.updatedAt">Last saved {{ template.updatedAt | date:'medium' }}</span><span *ngIf="!hasChanges() && !template.updatedAt">Using the PlayVille default</span></div>
+            <div class="actions"><button class="button tertiary" type="button" (click)="reset()" [disabled]="!template.customized || resetting || saving">{{ resetting ? 'Resetting…' : 'Reset to default' }}</button><button class="button primary" type="submit" [disabled]="form.invalid || !form.dirty || unknownVariables().length > 0 || saving || resetting">{{ saving ? 'Saving…' : 'Save changes' }}</button></div>
+          </footer>
+        </form>
+      </div>
+    </article>
+  </div>
+</section>

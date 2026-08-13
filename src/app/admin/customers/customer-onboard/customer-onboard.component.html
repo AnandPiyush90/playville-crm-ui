@@ -60,7 +60,16 @@
       </div>
     </fieldset>
 
-    <label class="checkbox-row"><input type="checkbox" formControlName="disclaimerAccepted" /><span>I confirm the customer disclaimer.</span></label>
+    <section class="disclaimer-step" *ngIf="requiresDisclaimer()">
+      <div class="section-heading"><div><strong>Guardian disclaimer</strong><p>A verified signature or email consent is mandatory before this physical visit can be created.</p></div><span class="disclaimer-status" [class.complete]="disclaimerAcceptanceId">{{ disclaimerAcceptanceId ? 'Completed' : (emailSent ? 'Awaiting email consent' : 'Required') }}</span></div>
+      <div class="consent-complete" *ngIf="disclaimerAcceptanceId">✓ Guardian consent is securely recorded and will be linked to this customer.</div>
+      <div class="consent-actions" *ngIf="!disclaimerAcceptanceId">
+        <button class="button secondary" type="button" *ngIf="disclaimerConfig?.tabletSignatureEnabled !== false" (click)="prepareDisclaimer('TABLET')" [disabled]="disclaimerBusy">Sign on this tablet</button>
+        <button class="button secondary" type="button" *ngIf="disclaimerConfig?.emailConfirmationEnabled !== false" (click)="prepareDisclaimer('EMAIL')" [disabled]="disclaimerBusy || emailSent">{{ emailSent ? 'Email sent' : 'Send consent by email' }}</button>
+        <button class="button tertiary" type="button" *ngIf="emailSent" (click)="checkEmailConsent()">Check consent status</button>
+      </div>
+      <small *ngIf="!canPrepareDisclaimer()">Complete the guardian and child information above to enable signing.</small>
+    </section>
     <label class="checkbox-row"><input type="checkbox" formControlName="marketingConsent" /><span>The guardian agrees to receive marketing communications.</span></label>
 
     <div class="action-row">
@@ -73,4 +82,16 @@
       <span class="status" *ngIf="error">{{ error }}</span>
     </div>
   </form>
+
+  <div class="signing-backdrop" *ngIf="disclaimerRequest">
+    <section class="signing-dialog" role="dialog" aria-modal="true" aria-labelledby="disclaimer-title">
+      <header><div><span>Guardian consent</span><h3 id="disclaimer-title">{{ disclaimerRequest.title }}</h3></div><button type="button" aria-label="Close" (click)="cancelDisclaimer()">×</button></header>
+      <div class="disclaimer-content" [innerHTML]="disclaimerRequest.contentHtml"></div>
+      <div class="signer-grid"><label>Signer name<input [(ngModel)]="signerName" [ngModelOptions]="{standalone:true}" /></label><label>Relationship<input [(ngModel)]="signerRelationship" [ngModelOptions]="{standalone:true}" /></label></div>
+      <label class="accept-row"><input type="checkbox" [(ngModel)]="acceptedTerms" [ngModelOptions]="{standalone:true}" /> I have read and accept this disclaimer.</label>
+      <div class="signature-heading"><strong>Draw signature</strong><button type="button" (click)="clearSignature()">Clear</button></div>
+      <canvas #signatureCanvas (pointerdown)="signatureStart($event)" (pointermove)="signatureMove($event)" (pointerup)="signatureEnd()" (pointercancel)="signatureEnd()"></canvas>
+      <footer><button class="button tertiary" type="button" (click)="cancelDisclaimer()">Cancel</button><button class="button primary" type="button" (click)="completeTabletSignature()" [disabled]="disclaimerBusy">{{ disclaimerBusy ? 'Saving…' : 'Accept and sign' }}</button></footer>
+    </section>
+  </div>
 </section>

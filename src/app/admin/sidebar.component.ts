@@ -37,6 +37,9 @@ import { AuthService } from '../auth.service';
         <li><a routerLink="/admin/birthday-decoration-packages" routerLinkActive="active">Decoration Packages</a></li>
         <li *ngIf="canConfigure"><a routerLink="/admin/birthday-offerings" routerLinkActive="active">Birthday Offerings</a></li>
         <li *ngIf="isAdmin"><a routerLink="/admin/branches" routerLinkActive="active">Branch Settings</a></li>
+        <li *ngIf="isAdmin"><a routerLink="/admin/email-settings" routerLinkActive="active">Email Configuration</a></li>
+        <li *ngIf="isAdmin"><a routerLink="/admin/email-templates" routerLinkActive="active">Email Templates</a></li>
+        <li *ngIf="isAdmin"><a routerLink="/admin/email-deliveries" routerLinkActive="active">Email Deliveries</a></li>
         <li><a routerLink="/admin/staff" routerLinkActive="active">Staff</a></li>
       </ul>
       <section class="theme-card">

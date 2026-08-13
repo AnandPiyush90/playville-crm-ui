@@ -26,6 +26,9 @@ import { BirthdayPolicyComponent } from './admin/birthday-bookings/birthday-poli
 import { BirthdayDecorationPackagesComponent } from './admin/birthday-bookings/birthday-decoration-packages.component';
 import { BirthdayCatalogSettingsComponent } from './admin/birthday-bookings/birthday-catalog-settings.component';
 import { AuditReportComponent } from './admin/audit/audit-report.component';
+import { EmailTemplatesComponent } from './admin/email-templates/email-templates.component';
+import { EmailSettingsComponent } from './admin/email-settings/email-settings.component';
+import { EmailDeliveriesComponent } from './admin/email-deliveries/email-deliveries.component';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
@@ -44,6 +47,9 @@ export const routes: Routes = [
       { path: 'packages', component: PackagesComponent },
       { path: 'purchases', component: PurchasesComponent },
       { path: 'branches', component: BranchesComponent },
+      { path: 'email-settings', component: EmailSettingsComponent },
+      { path: 'email-templates', component: EmailTemplatesComponent },
+      { path: 'email-deliveries', component: EmailDeliveriesComponent },
       { path: 'staff', component: StaffComponent },
       { path: 'bookings', component: BookingsComponent },
       { path: 'birthday-bookings/new', component: BirthdayQuoteWorkspaceComponent },

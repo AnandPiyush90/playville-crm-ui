@@ -136,6 +136,7 @@ export interface BranchDto {
   whatsappPhoneNumberId?: string;
   whatsappInvoiceTemplateName?: string;
   whatsappLanguageCode?: string;
+  disclaimerRequiredForPhysicalVisit?: boolean;
   active?: boolean;
 }
 

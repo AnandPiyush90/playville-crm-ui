@@ -48,6 +48,7 @@ export class BranchesComponent implements OnInit {
     whatsappPhoneNumberId: ['', Validators.pattern(/^[0-9]{5,30}$/)],
     whatsappInvoiceTemplateName: ['', Validators.pattern(/^[a-z0-9_]{1,512}$/)],
     whatsappLanguageCode: ['en', Validators.pattern(/^[a-z]{2,3}(?:_[A-Z]{2})?$/)],
+    disclaimerRequiredForPhysicalVisit: [true],
   });
 
   constructor(private api: CrmApiService, private toast: ToastService, private cdr: ChangeDetectorRef) {}
@@ -115,6 +116,7 @@ export class BranchesComponent implements OnInit {
       whatsappPhoneNumberId: branch.whatsappPhoneNumberId ?? '',
       whatsappInvoiceTemplateName: branch.whatsappInvoiceTemplateName ?? '',
       whatsappLanguageCode: branch.whatsappLanguageCode ?? 'en',
+      disclaimerRequiredForPhysicalVisit: branch.disclaimerRequiredForPhysicalVisit ?? true,
     });
   }
 
@@ -155,6 +157,7 @@ export class BranchesComponent implements OnInit {
       whatsappPhoneNumberId: raw.whatsappPhoneNumberId?.trim() ?? '',
       whatsappInvoiceTemplateName: raw.whatsappInvoiceTemplateName?.trim() ?? '',
       whatsappLanguageCode: raw.whatsappLanguageCode?.trim() || 'en',
+      disclaimerRequiredForPhysicalVisit: raw.disclaimerRequiredForPhysicalVisit ?? true,
     }).pipe(finalize(() => (this.loading = false))).subscribe({
       next: () => {
         this.toast.success('Branch updated');

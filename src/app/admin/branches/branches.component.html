@@ -59,6 +59,8 @@
         <label>WhatsApp phone number ID <small>Required when enabled</small><input formControlName="whatsappPhoneNumberId" inputmode="numeric" placeholder="Meta phone number ID" /><span class="field-error" *ngIf="fieldError('whatsappPhoneNumberId', 'WhatsApp phone number ID')">Use the numeric phone number ID from Meta</span></label>
         <label>Approved template name <small>Optional</small><input formControlName="whatsappInvoiceTemplateName" placeholder="playville_invoice" /><span class="field-error" *ngIf="fieldError('whatsappInvoiceTemplateName', 'Template name')">Use lowercase letters, numbers, and underscores</span></label>
         <label>Template language <small>Optional</small><input formControlName="whatsappLanguageCode" placeholder="en" /><span class="field-error" *ngIf="fieldError('whatsappLanguageCode', 'Template language')">Use a Meta language code such as en or en_US</span></label>
+        <div class="wide section-heading"><h4>Guardian disclaimer</h4><p>Choose whether a current signed disclaimer is mandatory before a family can start a physical visit at this branch.</p></div>
+        <label class="wide checkbox"><input type="checkbox" formControlName="disclaimerRequiredForPhysicalVisit" /> Require a signed guardian disclaimer for trials, package visits, and check-ins</label>
       </div>
       <div class="save-bar"><span>Changes apply only to {{ selected.branchName }}.</span><button class="button primary" type="submit" [disabled]="loading || form.invalid">Save branch settings</button></div>
     </form>

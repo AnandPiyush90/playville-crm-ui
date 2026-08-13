@@ -1,7 +1,7 @@
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnDestroy, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { CustomerOnboardingRequest, CustomerService, CreateCustomerRequest, CreateKidRequest, VisitPurpose } from '../../../customer.service';
+import { FormsModule, ReactiveFormsModule, FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { BranchDisclaimerConfig, CustomerOnboardingRequest, CustomerService, CreateKidRequest, DisclaimerView, VisitPurpose } from '../../../customer.service';
 import { Router } from '@angular/router';
 import { ToastService } from '../../../toast/toast.service';
 import { forkJoin } from 'rxjs';
@@ -10,17 +10,30 @@ import { apiErrorMessage, controlError, optionalPhoneValidator } from '../../../
 @Component({
   selector: 'app-customer-onboard',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule],
   templateUrl: './customer-onboard.component.html',
   styleUrls: ['./customer-onboard.component.scss'],
 })
-export class CustomerOnboardComponent {
+export class CustomerOnboardComponent implements OnDestroy {
+  @ViewChild('signatureCanvas') signatureCanvas?: ElementRef<HTMLCanvasElement>;
   form: FormGroup;
   loading = false;
   error = '';
   duplicateCustomerId?: number;
+  disclaimerConfig?: BranchDisclaimerConfig;
+  disclaimerDraftId?: number;
+  disclaimerRequest?: DisclaimerView;
+  disclaimerAcceptanceId?: number;
+  disclaimerBusy = false;
+  emailSent = false;
+  signerName = '';
+  signerRelationship = 'Parent / Guardian';
+  acceptedTerms = false;
+  private drawing = false;
+  private signatureDrawn = false;
+  private pollTimer?: ReturnType<typeof setInterval>;
 
-  constructor(private fb: FormBuilder, private svc: CustomerService, private router: Router, private toast: ToastService) {
+  constructor(private fb: FormBuilder, private svc: CustomerService, private router: Router, private toast: ToastService, private cdr: ChangeDetectorRef) {
     this.form = this.fb.group({
       parentName: ['', [Validators.required]],
       phoneNumber: ['', [Validators.required, optionalPhoneValidator]],
@@ -35,7 +48,10 @@ export class CustomerOnboardComponent {
       trialNotes: [''],
       kids: this.fb.array([this.createKidFormGroup()]),
     });
+    this.svc.getDisclaimerConfig().subscribe({ next: config => { this.disclaimerConfig = config; this.cdr.detectChanges(); }, error: () => { this.disclaimerConfig = { disclaimerRequiredForPhysicalVisit: true, tabletSignatureEnabled: true, emailConfirmationEnabled: true }; this.cdr.detectChanges(); } });
   }
+
+  ngOnDestroy() { if (this.pollTimer) clearInterval(this.pollTimer); }
 
   get kids(): FormArray<FormGroup> {
     return this.form.controls['kids'] as FormArray<FormGroup>;
@@ -84,26 +100,26 @@ export class CustomerOnboardComponent {
       this.toast.error(this.error);
       return;
     }
-    if (raw.visitPurpose === 'COMPLIMENTARY_TRIAL' && !raw.disclaimerAccepted) {
-      this.error = 'Confirm the customer disclaimer before starting a trial visit.';
+    if (this.requiresDisclaimer() && !this.disclaimerAcceptanceId) {
+      this.error = 'Complete the guardian disclaimer by tablet signature or email consent before continuing.';
       this.toast.error(this.error);
       return;
     }
 
     this.loading = true;
     this.error = '';
-    if (raw.visitPurpose === 'COMPLIMENTARY_TRIAL') {
+    if (raw.visitPurpose !== 'REGISTRATION_ONLY') {
       const payload: CustomerOnboardingRequest = {
         customer: {
           phoneNumber: raw.phoneNumber,
           parentName: raw.parentName,
           email: raw.email?.trim() || undefined,
           leadSource: raw.leadSource || undefined,
-          disclaimerAccepted: Boolean(raw.disclaimerAccepted),
+          disclaimerAccepted: Boolean(this.disclaimerAcceptanceId),
+          disclaimerAcceptanceId: this.disclaimerAcceptanceId,
           emergencyContactName: raw.emergencyContactName || undefined,
           emergencyContactPhone: raw.emergencyContactPhone?.trim() || undefined,
           marketingConsent: Boolean(raw.marketingConsent),
-          disclaimerVersion: '2026-01',
         },
         kids,
         visitPurpose: raw.visitPurpose,
@@ -112,15 +128,15 @@ export class CustomerOnboardComponent {
       this.svc.onboardCustomer(payload).subscribe({
         next: (result) => {
           this.loading = false;
-          this.toast.success('Trial visit is ready for check-in.');
-          this.router.navigate(['/admin/checkin'], { queryParams: { customerId: result.customer.id } });
+          if (raw.visitPurpose === 'COMPLIMENTARY_TRIAL') { this.toast.success('Trial visit is ready for check-in.'); this.router.navigate(['/admin/checkin'], { queryParams: { customerId: result.customer.id } }); }
+          else { this.toast.success('Family created. Continue with package purchase.'); this.router.navigate(['/admin/purchases'], { queryParams: { customerId: result.customer.id } }); }
         },
         error: (error) => this.handleError(error, 'Unable to create the trial visit'),
       });
       return;
     }
 
-    const customerPayload: CreateCustomerRequest = {
+    const customerPayload = {
       phoneNumber: raw.phoneNumber,
       parentName: raw.parentName,
       email: raw.email?.trim() || undefined,
@@ -143,6 +159,29 @@ export class CustomerOnboardComponent {
       error: (error) => this.handleError(error, 'Unable to create customer'),
     });
   }
+
+  requiresDisclaimer() { return this.visitPurpose !== 'REGISTRATION_ONLY' && (this.disclaimerConfig?.disclaimerRequiredForPhysicalVisit ?? true); }
+  canPrepareDisclaimer() { return this.form.controls['parentName'].valid && this.form.controls['phoneNumber'].valid && this.kids.valid && (!this.emailSent || !!this.form.controls['email'].value); }
+  prepareDisclaimer(channel: 'TABLET' | 'EMAIL') {
+    if (!this.canPrepareDisclaimer()) { this.form.markAllAsTouched(); this.toast.error('Complete guardian and child details first.'); return; }
+    if (channel === 'EMAIL' && this.form.controls['email'].invalid || channel === 'EMAIL' && !this.form.controls['email'].value) { this.toast.error('A valid guardian email is required.'); return; }
+    this.disclaimerBusy = true; const raw = this.form.getRawValue();
+    this.svc.createDisclaimerDraft({ parentName: raw.parentName, phoneNumber: raw.phoneNumber, email: raw.email?.trim() || undefined, visitPurpose: raw.visitPurpose, children: raw.kids }).subscribe({
+      next: draft => { this.disclaimerDraftId = draft.id; channel === 'TABLET' ? this.openTablet(draft.id) : this.sendEmail(draft.id); },
+      error: err => this.disclaimerFailure(err, 'Unable to prepare the disclaimer.'),
+    });
+  }
+  private openTablet(draftId: number) { this.svc.requestTabletSignature(draftId).subscribe({ next: request => this.svc.getTabletDisclaimer(request.id).subscribe({ next: view => { this.disclaimerRequest = view; this.disclaimerBusy = false; this.cdr.detectChanges(); setTimeout(() => this.clearSignature()); }, error: err => this.disclaimerFailure(err, 'Unable to load the disclaimer.') }), error: err => this.disclaimerFailure(err, 'Unable to start tablet signing.') }); }
+  private sendEmail(draftId: number) { this.svc.requestDisclaimerEmail(draftId).subscribe({ next: () => { this.disclaimerBusy = false; this.emailSent = true; this.toast.success('Consent email sent. Waiting for the guardian to accept.'); this.pollTimer = setInterval(() => this.checkEmailConsent(), 4000); this.cdr.detectChanges(); }, error: err => this.disclaimerFailure(err, 'Unable to send the disclaimer email.') }); }
+  checkEmailConsent() { if (!this.disclaimerDraftId) return; this.svc.getDisclaimerDraft(this.disclaimerDraftId).subscribe({ next: draft => { if (draft.status === 'SIGNED' && draft.acceptanceId) { this.disclaimerAcceptanceId = draft.acceptanceId; this.emailSent = false; if (this.pollTimer) clearInterval(this.pollTimer); this.toast.success('Email consent received.'); this.cdr.detectChanges(); } } }); }
+  signatureStart(event: PointerEvent) { const canvas = this.signatureCanvas?.nativeElement; if (!canvas) return; this.drawing = true; canvas.setPointerCapture(event.pointerId); const p = this.point(event, canvas); const context = canvas.getContext('2d')!; context.beginPath(); context.moveTo(p.x, p.y); }
+  signatureMove(event: PointerEvent) { const canvas = this.signatureCanvas?.nativeElement; if (!canvas || !this.drawing) return; const p = this.point(event, canvas); const context = canvas.getContext('2d')!; context.lineWidth = 2.5; context.lineCap = 'round'; context.strokeStyle = '#17233c'; context.lineTo(p.x, p.y); context.stroke(); this.signatureDrawn = true; }
+  signatureEnd() { this.drawing = false; }
+  clearSignature() { const canvas = this.signatureCanvas?.nativeElement; if (!canvas) return; canvas.width = Math.max(500, canvas.clientWidth * devicePixelRatio); canvas.height = 180 * devicePixelRatio; canvas.getContext('2d')!.scale(devicePixelRatio, devicePixelRatio); this.signatureDrawn = false; }
+  completeTabletSignature() { if (!this.disclaimerRequest || !this.signerName.trim() || !this.signerRelationship.trim() || !this.acceptedTerms || !this.signatureDrawn) { this.toast.error('Enter signer details, accept the disclaimer, and draw a signature.'); return; } this.disclaimerBusy = true; this.svc.acceptTabletDisclaimer(this.disclaimerRequest.id, { signerName: this.signerName.trim(), signerRelationship: this.signerRelationship.trim(), confirmedReadAndAccepted: true, signatureDataUrl: this.signatureCanvas!.nativeElement.toDataURL('image/png') }).subscribe({ next: acceptance => { this.disclaimerAcceptanceId = acceptance.acceptanceId || acceptance.id; this.disclaimerRequest = undefined; this.disclaimerBusy = false; this.toast.success('Guardian disclaimer signed.'); this.cdr.detectChanges(); }, error: err => this.disclaimerFailure(err, 'Unable to save the signature.') }); }
+  cancelDisclaimer() { this.disclaimerRequest = undefined; }
+  private point(event: PointerEvent, canvas: HTMLCanvasElement) { const rect = canvas.getBoundingClientRect(); return { x: event.clientX - rect.left, y: event.clientY - rect.top }; }
+  private disclaimerFailure(error: any, fallback: string) { this.disclaimerBusy = false; this.toast.error(apiErrorMessage(error, fallback)); this.cdr.detectChanges(); }
 
   private handleError(error: any, fallback: string) {
     this.loading = false;
