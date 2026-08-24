@@ -25,12 +25,12 @@
   margin-bottom: 1rem;
 }
 
-.search-row input {
-  flex: 1;
+.search-row select {
   min-height: 3rem;
-  padding: 0.9rem 1rem;
+  padding: 0.7rem 0.9rem;
   border-radius: 0.75rem;
   border: 1px solid #cbd5e1;
+  background: var(--surface);
 }
 
 .data-table {

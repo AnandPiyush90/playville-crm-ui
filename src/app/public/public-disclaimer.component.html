@@ -8,10 +8,12 @@
   <p class="error" *ngIf="error">{{ error }}</p>
   <ng-container *ngIf="!loading && !done && view">
     <article class="content" [innerHTML]="content"></article>
-    <label>Full name<input [(ngModel)]="signerName" /></label>
-    <label>Relationship<select [(ngModel)]="signerRelationship"><option *ngFor="let option of relationships" [value]="option.value">{{ option.label }}</option></select></label>
-    <label class="accept"><input type="checkbox" [(ngModel)]="acceptedTerms" /> I have read and accept this disclaimer.</label>
-    <button class="button primary" type="button" (click)="submit()" [disabled]="submitting">{{ submitting ? 'Saving…' : 'Accept disclaimer' }}</button>
+    <ng-container *ngIf="view.contentHtml">
+      <label>Full name<input [(ngModel)]="signerName" /></label>
+      <label>Relationship<select [(ngModel)]="signerRelationship"><option *ngFor="let option of relationships" [value]="option.value">{{ option.label }}</option></select></label>
+      <label class="accept"><input type="checkbox" [(ngModel)]="acceptedTerms" /> I have read and accept this disclaimer.</label>
+      <button class="button primary" type="button" (click)="submit()" [disabled]="submitting">{{ submitting ? 'Saving…' : 'Accept disclaimer' }}</button>
+    </ng-container>
   </ng-container>
   <p class="success" *ngIf="done">Your consent has been recorded. You can close this page. PlayVille staff can now finish onboarding.</p>
 </section>

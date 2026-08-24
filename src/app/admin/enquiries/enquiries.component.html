@@ -22,7 +22,7 @@
       </label>
       <label>
         Email
-        <input type="email" formControlName="email" />
+        <input type="text" inputmode="email" autocomplete="email" formControlName="email" placeholder="parent@email.com" />
         <span class="field-error" *ngIf="fieldError('email', 'Email')">{{ fieldError('email', 'Email') }}</span>
       </label>
       <label>
@@ -36,7 +36,7 @@
         Child name
         <input type="text" formControlName="childName" />
       </label>
-      <label>
+      <label (click)="openDatePicker($event)">
         Child date of birth
         <input type="date" formControlName="childDob" />
       </label>
@@ -47,7 +47,7 @@
     </div>
 
     <div class="actions">
-      <button class="button primary" type="submit" [disabled]="saving || form.invalid">
+      <button class="button primary" type="submit" [disabled]="saving">
         {{ saving ? 'Saving...' : (editingId ? 'Update enquiry' : 'Create enquiry') }}
       </button>
       <button class="button" type="button" *ngIf="editingId" (click)="cancelEdit()" [disabled]="saving">Cancel edit</button>

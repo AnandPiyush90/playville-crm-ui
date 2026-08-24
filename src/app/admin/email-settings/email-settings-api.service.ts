@@ -21,6 +21,7 @@ export interface EmailProviderConfig {
   lastTestStatus?: string;
   lastTestedAt?: string;
   lastErrorCode?: string;
+  lastErrorMessage?: string;
 }
 
 export interface EmailProviderConfigRequest {
@@ -68,7 +69,7 @@ export class EmailSettingsApiService {
   }
 
   testConfig(recipient: string): Observable<EmailProviderConfig> {
-    return this.http.post<ApiResponse<EmailProviderConfig>>(`${this.baseUrl}/branches/current/email-provider/test`, { recipient }, { headers: this.headers() }).pipe(map(response => this.unwrap(response)));
+    return this.http.post<ApiResponse<EmailProviderConfig>>(`${this.baseUrl}/branches/current/email-provider/test`, { destination: recipient }, { headers: this.headers() }).pipe(map(response => this.unwrap(response)));
   }
 
   deliveries(page = 0, size = 100): Observable<NotificationDelivery[]> {

@@ -1,8 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
-import { apiErrorMessage } from '../../shared/form-validation';
+import { apiErrorMessage, controlError, optionalPhoneValidator } from '../../shared/form-validation';
 import { ToastService } from '../../toast/toast.service';
 import { InvoiceInventoryApiService, InvoiceResponse } from '../invoice-inventory-api.service';
 import { finalize } from 'rxjs/operators';
@@ -10,14 +11,18 @@ import { finalize } from 'rxjs/operators';
 @Component({
   selector: 'app-invoice-detail',
   standalone: true,
-  imports: [CommonModule, RouterModule, LoadingSpinnerComponent],
+  imports: [CommonModule, RouterModule, ReactiveFormsModule, LoadingSpinnerComponent],
   templateUrl: './invoice-detail.component.html',
   styleUrls: ['./invoice-detail.component.scss'],
 })
 export class InvoiceDetailComponent implements OnInit {
+  @ViewChild('shareDestinationInput') shareDestinationInput?: ElementRef<HTMLInputElement>;
   invoice?: InvoiceResponse;
   loading = false;
   sharingChannel?: 'EMAIL' | 'WHATSAPP';
+  shareDialogOpen = false;
+  shareChannel: 'EMAIL' | 'WHATSAPP' = 'EMAIL';
+  shareForm = new FormBuilder().nonNullable.group({ destination: [''] });
   error = '';
 
   constructor(private route: ActivatedRoute, private api: InvoiceInventoryApiService, private toast: ToastService, private cdr: ChangeDetectorRef) {}
@@ -75,20 +80,59 @@ export class InvoiceDetailComponent implements OnInit {
 
   share(channel: 'EMAIL' | 'WHATSAPP') {
     if (!this.invoice || this.sharingChannel) return;
-    const isEmail = channel === 'EMAIL';
-    const defaultDestination = isEmail ? this.invoice.customerEmail : this.invoice.customerPhone;
-    const destination = window.prompt(
-      isEmail ? 'Customer email address' : 'Customer WhatsApp number with country code',
-      defaultDestination || '',
-    )?.trim();
-    if (!destination) return;
-    this.sharingChannel = channel;
-    this.api.shareInvoice(this.invoice.id, { channel, destination }, this.newKey()).pipe(
+    this.shareChannel = channel;
+    this.shareDialogOpen = true;
+    this.shareForm.reset({
+      destination: (channel === 'EMAIL' ? this.invoice.customerEmail : this.invoice.customerPhone) || '',
+    });
+    this.shareForm.controls.destination.setValidators(
+      channel === 'EMAIL'
+        ? [Validators.required, Validators.email]
+        : [Validators.required, optionalPhoneValidator],
+    );
+    this.shareForm.controls.destination.updateValueAndValidity();
+    this.cdr.detectChanges();
+    queueMicrotask(() => this.shareDestinationInput?.nativeElement.focus());
+  }
+
+  closeShareDialog() {
+    if (this.sharingChannel) return;
+    this.shareDialogOpen = false;
+    this.cdr.detectChanges();
+  }
+
+  confirmShare() {
+    if (!this.invoice || this.sharingChannel) return;
+    this.shareForm.markAllAsTouched();
+    if (this.shareForm.invalid) {
+      this.cdr.detectChanges();
+      this.shareDestinationInput?.nativeElement.focus();
+      return;
+    }
+    const destination = this.shareForm.controls.destination.value.trim();
+    const isEmail = this.shareChannel === 'EMAIL';
+    this.sharingChannel = this.shareChannel;
+    this.api.shareInvoice(this.invoice.id, { channel: this.shareChannel, destination }, this.newKey()).pipe(
       finalize(() => { this.sharingChannel = undefined; this.cdr.detectChanges(); }),
     ).subscribe({
-      next: () => this.toast.success(`Invoice sent by ${isEmail ? 'email' : 'WhatsApp'}.`),
+      next: () => {
+        this.shareDialogOpen = false;
+        this.toast.success(`Invoice sent by ${isEmail ? 'email' : 'WhatsApp'}.`);
+      },
       error: (error) => this.toast.error(apiErrorMessage(error, `Unable to send invoice by ${isEmail ? 'email' : 'WhatsApp'}.`)),
     });
+  }
+
+  shareDestinationError() {
+    return controlError(
+      this.shareForm.controls.destination,
+      this.shareChannel === 'EMAIL' ? 'Email address' : 'WhatsApp number',
+    );
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape() {
+    if (this.shareDialogOpen) this.closeShareDialog();
   }
 
   recordPayment() {

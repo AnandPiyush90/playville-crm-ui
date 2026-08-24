@@ -1,15 +1,17 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CustomerService, CustomerDto, CreateKidRequest, CustomerEntitlement, DisclaimerView, KidDto } from '../../../customer.service';
 import { ToastService } from '../../../toast/toast.service';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { finalize } from 'rxjs/operators';
 import { apiErrorMessage, controlError } from '../../../shared/form-validation';
+import { NativeToggleDirective } from '../../../shared/native-toggle.directive';
 
 @Component({
   selector: 'app-customer-view',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, NativeToggleDirective],
   templateUrl: './customer-view.component.html',
   styleUrls: ['./customer-view.component.scss'],
 })
@@ -27,7 +29,8 @@ export class CustomerViewComponent implements OnInit {
     private router: Router,
     private svc: CustomerService,
     private toast: ToastService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private cdr: ChangeDetectorRef
   ) {
     this.kidForm = this.fb.group({
       kidName: ['', Validators.required],
@@ -41,6 +44,7 @@ export class CustomerViewComponent implements OnInit {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (!id) {
       this.error = 'Invalid customer ID.';
+      this.cdr.detectChanges();
       return;
     }
     this.loadCustomer(id);
@@ -48,23 +52,38 @@ export class CustomerViewComponent implements OnInit {
 
   loadCustomer(id: number) {
     this.loading = true;
-    this.svc.getCustomerById(id).subscribe({
-      next: (customer: CustomerDto) => {
-        this.customer = customer;
-        this.loading = false;
-        this.loadEntitlements(customer.id);
-        this.loadAcceptances(customer.id);
-      },
-      error: (err: any) => {
-        this.loading = false;
-        this.error = err?.message || 'Could not load customer.';
-      },
-    });
+    this.error = '';
+    this.cdr.detectChanges();
+    this.svc
+      .getCustomerById(id)
+      .pipe(
+        finalize(() => {
+          this.loading = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (customer: CustomerDto) => {
+          if (!customer?.id) {
+            this.customer = undefined;
+            this.error = 'Customer data was empty. Refresh and try again.';
+            return;
+          }
+          this.customer = customer;
+          this.loadEntitlements(customer.id);
+          this.loadAcceptances(customer.id);
+        },
+        error: (err: unknown) => {
+          this.customer = undefined;
+          this.error = apiErrorMessage(err, 'Could not load customer.');
+        },
+      });
   }
 
   addKid() {
     if (!this.customer || this.kidForm.invalid) {
       this.kidForm.markAllAsTouched();
+      this.cdr.detectChanges();
       return;
     }
     const payload = this.kidForm.getRawValue() as CreateKidRequest;
@@ -73,9 +92,11 @@ export class CustomerViewComponent implements OnInit {
         this.toast.success('Kid added successfully');
         this.customer?.kids?.push(kid);
         this.kidForm.reset({ gender: 'Male' });
+        this.cdr.detectChanges();
       },
-      error: (err: any) => {
+      error: (err: unknown) => {
         this.toast.error(apiErrorMessage(err, 'Failed to add kid'));
+        this.cdr.detectChanges();
       },
     });
   }
@@ -92,23 +113,31 @@ export class CustomerViewComponent implements OnInit {
 
   private loadEntitlements(customerId: number) {
     this.entitlementsLoading = true;
+    this.cdr.detectChanges();
     this.svc.getCustomerEntitlements(customerId, 'ACTIVE').subscribe({
       next: (entitlements) => {
         this.entitlements = Array.isArray(entitlements) ? entitlements : [];
         this.entitlementsLoading = false;
+        this.cdr.detectChanges();
       },
       error: () => {
-        // The entitlement APIs are additive and may not be deployed during the transition.
         this.entitlements = [];
         this.entitlementsLoading = false;
+        this.cdr.detectChanges();
       },
     });
   }
 
   private loadAcceptances(customerId: number) {
     this.svc.listDisclaimerAcceptances(customerId).subscribe({
-      next: (rows) => { this.acceptances = Array.isArray(rows) ? rows : []; },
-      error: () => { this.acceptances = []; },
+      next: (rows) => {
+        this.acceptances = Array.isArray(rows) ? rows : [];
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.acceptances = [];
+        this.cdr.detectChanges();
+      },
     });
   }
 

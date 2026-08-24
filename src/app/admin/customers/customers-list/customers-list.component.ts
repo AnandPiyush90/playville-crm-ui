@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CustomerService, CustomerSummaryDto, PagedResponse } from '../../../customer.service';
 import { RouterModule, Router } from '@angular/router';
@@ -21,16 +21,26 @@ export class CustomersListComponent implements OnInit {
   page = 0;
   size = 20;
   search = '';
+  disclaimerFilter: 'ALL' | 'SIGNED' | 'NOT_SIGNED' = 'ALL';
   loading = false;
   error = '';
   activeCustomerIds = new Set<number>();
 
-  constructor(private svc: CustomerService, private router: Router, private checkinSvc: CheckinService, private crmStore: CrmStoreFacade) {}
+  constructor(private svc: CustomerService, private router: Router, private checkinSvc: CheckinService, private crmStore: CrmStoreFacade, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
-    this.crmStore.customers$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((rows) => (this.customers = rows));
-    this.crmStore.loading$('customers').pipe(takeUntilDestroyed(this.destroyRef)).subscribe((loading) => (this.loading = loading));
-    this.crmStore.error$('customers').pipe(takeUntilDestroyed(this.destroyRef)).subscribe((error) => (this.error = error));
+    this.crmStore.customers$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((rows) => {
+      this.customers = rows;
+      this.cdr.detectChanges();
+    });
+    this.crmStore.loading$('customers').pipe(takeUntilDestroyed(this.destroyRef)).subscribe((loading) => {
+      this.loading = loading;
+      this.cdr.detectChanges();
+    });
+    this.crmStore.error$('customers').pipe(takeUntilDestroyed(this.destroyRef)).subscribe((error) => {
+      this.error = error;
+      this.cdr.detectChanges();
+    });
     this.crmStore.ensureCustomers();
     this.loadActiveCheckins();
   }
@@ -39,9 +49,13 @@ export class CustomersListComponent implements OnInit {
     if (this.search.trim()) {
       this.loading = true;
       this.error = '';
+      this.cdr.detectChanges();
       this.svc
         .listCustomers(this.page, this.size, this.search)
-        .pipe(finalize(() => (this.loading = false)))
+        .pipe(finalize(() => {
+          this.loading = false;
+          this.cdr.detectChanges();
+        }))
         .subscribe({
           next: (p: PagedResponse<CustomerSummaryDto>) => {
             this.customers = p.content ?? [];
@@ -59,15 +73,23 @@ export class CustomersListComponent implements OnInit {
     this.checkinSvc.getActiveCheckins().subscribe({
       next: (rows) => {
         this.activeCustomerIds = new Set((rows ?? []).map((row) => row.customerId));
+        this.cdr.detectChanges();
       },
       error: () => {
         this.activeCustomerIds = new Set<number>();
+        this.cdr.detectChanges();
       },
     });
   }
 
   isCheckedIn(id: number) {
     return this.activeCustomerIds.has(id);
+  }
+
+  visibleCustomers() {
+    if (this.disclaimerFilter === 'SIGNED') return this.customers.filter(customer => customer.disclaimerAccepted);
+    if (this.disclaimerFilter === 'NOT_SIGNED') return this.customers.filter(customer => !customer.disclaimerAccepted);
+    return this.customers;
   }
 
   view(id: number) {

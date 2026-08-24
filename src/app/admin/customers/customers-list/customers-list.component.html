@@ -9,6 +9,11 @@
 
   <div class="search-row">
     <input placeholder="Search by name or phone" [(ngModel)]="search" />
+    <select [(ngModel)]="disclaimerFilter">
+      <option value="ALL">All customers</option>
+      <option value="SIGNED">Disclaimer signed</option>
+      <option value="NOT_SIGNED">Disclaimer not signed</option>
+    </select>
     <button class="button secondary" type="button" (click)="load()">Search</button>
   </div>
 
@@ -23,16 +28,18 @@
         <th>Phone</th>
         <th>Balance</th>
         <th>Visits</th>
+        <th>Disclaimer</th>
         <th>Actions</th>
       </tr>
     </thead>
     <tbody>
-      <tr *ngFor="let c of customers">
+      <tr *ngFor="let c of visibleCustomers()">
         <td>{{ c.id }}</td>
         <td>{{ c.parentName }}</td>
         <td>{{ c.phoneNumber }}</td>
         <td>{{ c.globalSessionBalance ?? '-' }}</td>
         <td>{{ c.totalVisits ?? 0 }}</td>
+        <td>{{ c.disclaimerAccepted ? 'Signed' : 'Not signed' }}</td>
         <td class="actions">
           <button class="button tertiary" type="button" (click)="view(c.id)">View</button>
           <button class="button tertiary" type="button" (click)="edit(c.id)">Edit</button>

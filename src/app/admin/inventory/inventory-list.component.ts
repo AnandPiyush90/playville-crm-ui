@@ -3,6 +3,7 @@ import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
+import { NativeToggleDirective } from '../../shared/native-toggle.directive';
 import { apiErrorMessage } from '../../shared/form-validation';
 import { AuthService } from '../../auth.service';
 import { CategoryResponse, InvoiceInventoryApiService, ProductResponse, StockReceiptResponse, StockRow, SupplierResponse, TaxProfileResponse, TransferResponse } from '../invoice-inventory-api.service';
@@ -13,7 +14,7 @@ interface InventorySkuOption { id: number; label: string; available: number; tra
 @Component({
   selector: 'app-inventory-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, LoadingSpinnerComponent],
+  imports: [CommonModule, FormsModule, RouterModule, LoadingSpinnerComponent, NativeToggleDirective],
   templateUrl: './inventory-list.component.html',
   styleUrls: ['./inventory-list.component.scss'],
 })
@@ -75,8 +76,8 @@ export class InventoryListComponent implements OnInit {
   loadSuppliers() { this.api.getSuppliers(true).subscribe({ next: values => { this.suppliers = values; this.cdr.detectChanges(); }, error: e => { this.error = apiErrorMessage(e, 'Unable to load suppliers.'); this.cdr.detectChanges(); } }); }
   editSupplier(value: SupplierResponse) { this.supplierForm = { id: value.id, supplierName: value.supplierName, phone: value.phone || '', email: value.email || '', taxNumber: value.taxNumber || '' }; }
   resetSupplier() { this.supplierForm = { id: 0, supplierName: '', phone: '', email: '', taxNumber: '' }; }
-  saveSupplier() { if (!this.supplierForm.supplierName.trim()) { this.error = 'Supplier name is required.'; return; } this.saving = true; const request = this.supplierForm.id ? this.api.updateSupplier(this.supplierForm.id, this.supplierForm) : this.api.createSupplier(this.supplierForm); request.subscribe({ next: () => { this.saving = false; this.notice = 'Supplier saved.'; this.resetSupplier(); this.loadSuppliers(); }, error: e => { this.saving = false; this.error = apiErrorMessage(e, 'Unable to save supplier.'); this.cdr.detectChanges(); } }); }
-  toggleSupplier(value: SupplierResponse) { this.saving = true; const request = value.active ? this.api.deactivateSupplier(value.id) : this.api.reactivateSupplier(value.id); (request as any).subscribe({ next: () => { this.saving = false; this.loadSuppliers(); }, error: (e: unknown) => { this.saving = false; this.error = apiErrorMessage(e, 'Unable to update supplier.'); this.cdr.detectChanges(); } }); }
+  saveSupplier() { if (!this.supplierForm.supplierName.trim()) { this.error = 'Supplier name is required.'; return; } this.saving = true; const request = this.supplierForm.id ? this.api.updateSupplier(this.supplierForm.id, this.supplierForm) : this.api.createSupplier(this.supplierForm); request.subscribe({ next: () => { this.saving = false; this.notice = 'Supplier saved.'; this.resetSupplier(); this.loadSuppliers(); this.cdr.detectChanges(); }, error: e => { this.saving = false; this.error = apiErrorMessage(e, 'Unable to save supplier.'); this.cdr.detectChanges(); } }); }
+  toggleSupplier(value: SupplierResponse) { this.saving = true; const request = value.active ? this.api.deactivateSupplier(value.id) : this.api.reactivateSupplier(value.id); (request as any).subscribe({ next: () => { this.saving = false; this.loadSuppliers(); this.cdr.detectChanges(); }, error: (e: unknown) => { this.saving = false; this.error = apiErrorMessage(e, 'Unable to update supplier.'); this.cdr.detectChanges(); } }); }
 
   loadProducts() {
     this.loading = true;
@@ -151,7 +152,7 @@ export class InventoryListComponent implements OnInit {
       error: e => { this.saving = false; this.error = apiErrorMessage(e, 'Product was saved, but opening stock could not be recorded. Use Inventory → Stock to retry.'); this.cdr.detectChanges(); },
     }));
   }
-  private finishProductSave() { this.saving = false; this.notice = 'Product, branch availability and opening stock saved.'; this.resetProduct(); this.loadProducts(); }
+  private finishProductSave() { this.saving = false; this.notice = 'Product, branch availability and opening stock saved.'; this.resetProduct(); this.loadProducts(); this.cdr.detectChanges(); }
   private emptySku(): ProductSkuDraft { return { skuCode: '', barcode: '', unitOfMeasure: 'PIECE', defaultSalePrice: null, defaultCostPrice: null, taxProfileId: null, hasExpiry: false, active: true, branchSalePrice: null, branchAvailable: true, openingStock: null }; }
   private emptyProduct() { return { id: 0, productCode: '', productName: '', description: '', categoryId: null as number | null, trackInventory: true, skus: [this.emptySku()] }; }
 
@@ -165,7 +166,7 @@ export class InventoryListComponent implements OnInit {
   deleteTransfer(value: TransferResponse) { if (confirm(`Delete ${value.transferNumber || 'this draft'}?`)) this.runOperation(this.api.deleteTransfer(value.id), 'Transfer deleted.', () => this.loadTransfers()); }
   dispatchTransfer(value: TransferResponse) { if (confirm(`Dispatch ${value.transferNumber || 'this transfer'}?`)) this.runOperation(this.api.dispatchTransfer(value.id, crypto.randomUUID()), 'Transfer dispatched.', () => this.loadTransfers()); }
   receiveTransfer(value: TransferResponse) { const items = (value.items || []).map(item => ({ transferItemId: item.id, receivedQuantity: item.dispatchedQuantity, varianceReason: '' })); if (confirm(`Receive all dispatched quantities for ${value.transferNumber || 'this transfer'}?`)) this.runOperation(this.api.receiveTransfer(value.id, { items }, crypto.randomUUID()), 'Transfer received.', () => this.loadTransfers()); }
-  private runOperation(request: any, message: string, next: () => void) { this.saving = true; this.error = ''; request.subscribe({ next: () => { this.saving = false; this.notice = message; next(); }, error: (e: unknown) => { this.saving = false; this.error = apiErrorMessage(e, 'Inventory operation failed.'); this.cdr.detectChanges(); } }); }
+  private runOperation(request: any, message: string, next: () => void) { this.saving = true; this.error = ''; request.subscribe({ next: () => { this.saving = false; this.notice = message; this.cdr.detectChanges(); next(); }, error: (e: unknown) => { this.saving = false; this.error = apiErrorMessage(e, 'Inventory operation failed.'); this.cdr.detectChanges(); } }); }
 
   state(row: StockRow) {
     if ((row.available ?? 0) <= 0) return 'Out of stock';

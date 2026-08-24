@@ -5,12 +5,14 @@ import { Router } from '@angular/router';
 import { CrmApiService, EnquiryRequest, EnquiryResponse, EnquiryStatus, LeadSource } from '../crm-api.service';
 import { ToastService } from '../../toast/toast.service';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
-import { apiErrorMessage, controlError, optionalPhoneValidator } from '../../shared/form-validation';
+import { finalize } from 'rxjs/operators';
+import { apiErrorMessage, controlError, optionalEmailValidator, optionalPhoneValidator } from '../../shared/form-validation';
+import { NativeToggleDirective } from '../../shared/native-toggle.directive';
 
 @Component({
   selector: 'app-enquiries',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, LoadingSpinnerComponent],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, LoadingSpinnerComponent, NativeToggleDirective],
   templateUrl: './enquiries.component.html',
   styleUrls: ['./enquiries.component.scss'],
 })
@@ -31,9 +33,10 @@ export class EnquiriesComponent implements OnInit {
   error = '';
   editingId?: number;
   selectedEnquiry?: EnquiryResponse;
+  private createIdempotencyKey = '';
 
   form = this.fb.group({
-    parentName: ['', Validators.required], phoneNumber: ['', [Validators.required, optionalPhoneValidator]], email: ['', Validators.email], leadSource: [''],
+    parentName: ['', Validators.required], phoneNumber: ['', [Validators.required, optionalPhoneValidator]], email: ['', optionalEmailValidator], leadSource: [''],
     childName: [''], childDob: [''], notes: [''],
   });
 
@@ -51,36 +54,43 @@ export class EnquiriesComponent implements OnInit {
   }
 
   create() {
-    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    if (this.saving || this.editingId) return;
+    if (!this.validateForm()) return;
     this.saving = true;
-    const raw = this.form.getRawValue();
-    const payload: EnquiryRequest = {
-      parentName: raw.parentName || '', phoneNumber: raw.phoneNumber || '', email: raw.email || undefined,
-      leadSource: (raw.leadSource || undefined) as LeadSource | undefined, childName: raw.childName || undefined, childDob: raw.childDob || undefined, notes: raw.notes || undefined,
-    };
-    this.api.createEnquiry(payload).subscribe({
-      next: () => { this.saving = false; this.form.reset(); this.toast.success('Enquiry created successfully.'); this.load(); },
-      error: (error) => { this.saving = false; this.toast.error(apiErrorMessage(error, 'Unable to create enquiry.')); this.cdr.detectChanges(); },
+    this.cdr.detectChanges();
+    const key = this.createIdempotencyKey || (this.createIdempotencyKey = this.newIdempotencyKey());
+    this.api.createEnquiry(this.formPayload(), key).pipe(finalize(() => {
+      this.saving = false;
+      this.cdr.detectChanges();
+    })).subscribe({
+      next: () => {
+        this.createIdempotencyKey = '';
+        this.form.reset();
+        this.toast.success('Enquiry created successfully.');
+        this.load();
+      },
+      error: (error) => { this.toast.error(apiErrorMessage(error, 'Unable to create enquiry.')); },
     });
   }
 
   update() {
-    if (!this.editingId) return;
-    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    if (this.saving || !this.editingId) return;
+    if (!this.validateForm()) return;
     this.saving = true;
+    this.cdr.detectChanges();
     const payload = this.formPayload();
-    this.api.updateEnquiry(this.editingId, payload).subscribe({
+    this.api.updateEnquiry(this.editingId, payload).pipe(finalize(() => {
+      this.saving = false;
+      this.cdr.detectChanges();
+    })).subscribe({
       next: (updated) => {
-        this.saving = false;
         this.toast.success('Enquiry updated successfully.');
         this.cancelEdit();
         this.selectedEnquiry = updated;
         this.load();
       },
       error: (error) => {
-        this.saving = false;
         this.toast.error(apiErrorMessage(error, 'Unable to update enquiry.'));
-        this.cdr.detectChanges();
       },
     });
   }
@@ -123,16 +133,20 @@ export class EnquiriesComponent implements OnInit {
   }
 
   convert(enquiry: EnquiryResponse) {
+    if (this.saving) return;
     this.saving = true;
-    this.api.convertEnquiry(enquiry.id).subscribe({
+    this.cdr.detectChanges();
+    this.api.convertEnquiry(enquiry.id).pipe(finalize(() => {
+      this.saving = false;
+      this.cdr.detectChanges();
+    })).subscribe({
       next: (result) => {
-        this.saving = false;
         enquiry.status = 'CONVERTED_TO_CUSTOMER';
         this.toast.success('Enquiry converted to customer.');
         if (result.convertedCustomerId) this.router.navigate(['/admin/customers', result.convertedCustomerId]);
         else this.load();
       },
-      error: (error) => { this.saving = false; this.toast.error(apiErrorMessage(error, 'Unable to convert enquiry.')); this.cdr.detectChanges(); },
+      error: (error) => { this.toast.error(apiErrorMessage(error, 'Unable to convert enquiry.')); },
     });
   }
 
@@ -140,6 +154,27 @@ export class EnquiriesComponent implements OnInit {
 
   fieldError(name: string, label: string): string {
     return controlError(this.form.get(name), label);
+  }
+
+  openDatePicker(event: Event) {
+    const input = (event.currentTarget as HTMLElement).querySelector('input[type="date"]') as HTMLInputElement | null;
+    try { input?.showPicker?.(); } catch { /* picker already open or not supported */ }
+  }
+
+  private validateForm(): boolean {
+    this.form.markAllAsTouched();
+    this.cdr.detectChanges();
+    if (this.form.valid) return true;
+    const labels: Record<string, string> = { parentName: 'Guardian name', phoneNumber: 'Phone number', email: 'Email' };
+    for (const [name, label] of Object.entries(labels)) {
+      const message = this.fieldError(name, label);
+      if (message) {
+        this.toast.error(message);
+        return false;
+      }
+    }
+    this.toast.error('Fix the highlighted fields, then create the enquiry.');
+    return false;
   }
 
   private formPayload(): EnquiryRequest {
@@ -161,5 +196,9 @@ export class EnquiriesComponent implements OnInit {
     if (Array.isArray(value?.items)) return value.items;
     if (Array.isArray(value?.data)) return value.data;
     return [];
+  }
+
+  private newIdempotencyKey(): string {
+    return globalThis.crypto?.randomUUID?.() ?? `enquiry-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   }
 }

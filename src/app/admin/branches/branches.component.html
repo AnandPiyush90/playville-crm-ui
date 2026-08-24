@@ -52,10 +52,10 @@
           <h4>Invoice delivery</h4>
           <p>Enable only the channels available at this branch. Provider passwords and access tokens remain protected in server environment variables.</p>
         </div>
-        <label class="wide checkbox"><input type="checkbox" formControlName="emailSharingEnabled" /> Allow staff to email invoice PDFs</label>
+        <button type="button" class="wide checkbox-toggle" role="checkbox" [attr.aria-checked]="form.controls.emailSharingEnabled.value === true" [class.checked]="form.controls.emailSharingEnabled.value === true" (click)="toggleCheckbox('emailSharingEnabled')"><span class="checkbox-mark" aria-hidden="true"></span><span>Allow staff to email invoice PDFs</span></button>
         <label>From email <small>Required when enabled</small><input type="email" formControlName="invoiceFromEmail" placeholder="billing@playville.in" /><span class="field-error" *ngIf="fieldError('invoiceFromEmail', 'From email')">{{ fieldError('invoiceFromEmail', 'From email') }}</span></label>
         <label>Reply-to email <small>Optional</small><input type="email" formControlName="invoiceReplyToEmail" placeholder="support@playville.in" /><span class="field-error" *ngIf="fieldError('invoiceReplyToEmail', 'Reply-to email')">{{ fieldError('invoiceReplyToEmail', 'Reply-to email') }}</span></label>
-        <label class="wide checkbox"><input type="checkbox" formControlName="whatsappSharingEnabled" /> Allow staff to send invoice PDFs through WhatsApp</label>
+        <button type="button" class="wide checkbox-toggle" role="checkbox" [attr.aria-checked]="form.controls.whatsappSharingEnabled.value === true" [class.checked]="form.controls.whatsappSharingEnabled.value === true" (click)="toggleCheckbox('whatsappSharingEnabled')"><span class="checkbox-mark" aria-hidden="true"></span><span>Allow staff to send invoice PDFs through WhatsApp</span></button>
         <label>WhatsApp phone number ID <small>Required when enabled</small><input formControlName="whatsappPhoneNumberId" inputmode="numeric" placeholder="Meta phone number ID" /><span class="field-error" *ngIf="fieldError('whatsappPhoneNumberId', 'WhatsApp phone number ID')">Use the numeric phone number ID from Meta</span></label>
         <label>Approved template name <small>Optional</small><input formControlName="whatsappInvoiceTemplateName" placeholder="playville_invoice" /><span class="field-error" *ngIf="fieldError('whatsappInvoiceTemplateName', 'Template name')">Use lowercase letters, numbers, and underscores</span></label>
         <label>Template language <small>Optional</small><input formControlName="whatsappLanguageCode" placeholder="en" /><span class="field-error" *ngIf="fieldError('whatsappLanguageCode', 'Template language')">Use a Meta language code such as en or en_US</span></label>
@@ -64,10 +64,10 @@
           <button type="button" class="policy-option" role="radio" [attr.aria-checked]="form.controls.disclaimerRequiredForPhysicalVisit.value === true" [class.selected]="form.controls.disclaimerRequiredForPhysicalVisit.value === true" (click)="setDisclaimerRequired(true)"><span class="policy-indicator"></span><span><strong>Required</strong><small>Trials, package visits, and check-ins need a current signed disclaimer.</small></span></button>
           <button type="button" class="policy-option" role="radio" [attr.aria-checked]="form.controls.disclaimerRequiredForPhysicalVisit.value === false" [class.selected]="form.controls.disclaimerRequiredForPhysicalVisit.value === false" (click)="setDisclaimerRequired(false)"><span class="policy-indicator"></span><span><strong>Not required</strong><small>Staff can onboard and check in families without a signature.</small></span></button>
         </div>
-        <label class="wide checkbox"><input type="checkbox" formControlName="tabletSignatureEnabled" /> Allow signing on this tablet or mobile device</label>
-        <label class="wide checkbox"><input type="checkbox" formControlName="emailConfirmationEnabled" /> Allow staff to send a secure email consent link</label>
+        <button type="button" class="wide checkbox-toggle" role="checkbox" [attr.aria-checked]="form.controls.tabletSignatureEnabled.value === true" [class.checked]="form.controls.tabletSignatureEnabled.value === true" (click)="toggleCheckbox('tabletSignatureEnabled')"><span class="checkbox-mark" aria-hidden="true"></span><span>Allow signing on this tablet or mobile device</span></button>
+        <button type="button" class="wide checkbox-toggle" role="checkbox" [attr.aria-checked]="form.controls.emailConfirmationEnabled.value === true" [class.checked]="form.controls.emailConfirmationEnabled.value === true" (click)="toggleCheckbox('emailConfirmationEnabled')"><span class="checkbox-mark" aria-hidden="true"></span><span>Allow staff to send a secure email consent link</span></button>
         <label>Email link expiry hours<input type="number" min="1" max="72" formControlName="disclaimerEmailLinkTtlHours" /></label>
-        <label class="wide checkbox"><input type="checkbox" formControlName="disclaimerResignOnNewVersion" /> Ask families to re-sign when a new template version becomes active</label>
+        <button type="button" class="wide checkbox-toggle" role="checkbox" [attr.aria-checked]="form.controls.disclaimerResignOnNewVersion.value === true" [class.checked]="form.controls.disclaimerResignOnNewVersion.value === true" (click)="toggleCheckbox('disclaimerResignOnNewVersion')"><span class="checkbox-mark" aria-hidden="true"></span><span>Ask families to re-sign when a new template version becomes active</span></button>
         <label class="wide">Active published template
           <select formControlName="activeDisclaimerTemplateId">
             <option [ngValue]="null">Select a published template</option>
@@ -75,13 +75,17 @@
           </select>
         </label>
         <div class="wide template-panel">
-          <div class="template-heading"><strong>Disclaimer templates</strong><span>Create a draft, publish it, then select it above and save branch settings.</span></div>
+          <div class="template-heading">
+            <strong>Disclaimer templates</strong>
+            <span>Save the Conditions of Entry text, then publish and activate it. You can also manage this on the <a routerLink="/admin/disclaimer-templates">Disclaimer Templates</a> page.</span>
+          </div>
+          <p class="empty-templates" *ngIf="!templates.length">No disclaimer has been saved yet. Load the PlayVille sample, then click Publish and activate.</p>
           <div class="template-list" *ngIf="templates.length">
             <div class="template-row" *ngFor="let template of templates">
               <div><strong>{{ template.title }}</strong><small>{{ template.templateCode }} · v{{ template.version }} · {{ template.status }}</small></div>
               <div class="template-actions">
                 <button class="button tertiary" type="button" *ngIf="template.status === 'DRAFT'" (click)="editTemplate(template)">Edit</button>
-                <button class="button secondary" type="button" *ngIf="template.status === 'DRAFT'" (click)="publishTemplate(template)" [disabled]="templateBusy">Publish</button>
+                <button class="button secondary" type="button" *ngIf="template.status === 'DRAFT'" (click)="publishTemplate(template)" [disabled]="templateBusy">Publish and activate</button>
               </div>
             </div>
           </div>
@@ -89,12 +93,16 @@
             <label>Template code<input [formControl]="templateCodeControl" /></label>
             <label>Version<input [formControl]="templateVersionControl" /></label>
             <label class="wide">Title<input [formControl]="templateTitleControl" /></label>
-            <label class="wide">Content HTML<textarea [formControl]="templateContentControl" rows="6"></textarea></label>
-            <button class="button secondary" type="button" (click)="saveTemplate()" [disabled]="templateBusy">{{ editingTemplateId ? 'Update draft' : 'Save draft template' }}</button>
+            <label class="wide">Content HTML<textarea [formControl]="templateContentControl" rows="10"></textarea></label>
+            <div class="template-editor-actions">
+              <button class="button tertiary" type="button" (click)="loadSampleContent(true)" [disabled]="templateBusy">Load PlayVille sample</button>
+              <button class="button secondary" type="button" (click)="saveTemplate()" [disabled]="templateBusy">{{ editingTemplateId ? 'Update draft' : 'Save draft' }}</button>
+              <button class="button primary" type="button" (click)="publishAndActivate()" [disabled]="templateBusy">{{ templateBusy ? 'Saving…' : 'Publish and activate' }}</button>
+            </div>
           </div>
         </div>
       </div>
-      <div class="save-bar"><span>Changes apply only to {{ selected.branchName }}.</span><button class="button primary" type="submit" [disabled]="loading || form.invalid">Save branch settings</button></div>
+      <div class="save-bar"><span>Changes apply only to {{ selected.branchName }}.</span><button class="button primary" type="button" (click)="save()" [disabled]="loading">{{ loading ? 'Saving…' : 'Save branch settings' }}</button></div>
     </form>
   </div>
 </section>

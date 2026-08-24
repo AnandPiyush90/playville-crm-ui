@@ -11,10 +11,12 @@ import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-sp
 import { CrmApiService, PackageResponse, PurchaseRequest } from '../crm-api.service';
 import { InvoiceInventoryApiService, ProductResponse } from '../invoice-inventory-api.service';
 
+import { NativeToggleDirective } from '../../shared/native-toggle.directive';
+
 @Component({
   selector: 'app-checkin',
   standalone: true,
-  imports: [CommonModule, FormsModule, LoadingSpinnerComponent],
+  imports: [CommonModule, FormsModule, LoadingSpinnerComponent, NativeToggleDirective],
   templateUrl: './checkin.component.html',
   styleUrls: ['./checkin.component.scss'],
 })

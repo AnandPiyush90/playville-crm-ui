@@ -1,0 +1,31 @@
+.disclaimer-dashboard { max-width: 1180px; margin: 0 auto; display: grid; gap: 1rem; }
+.eyebrow { color: var(--brand-blue-strong); font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.settings-nav { display: flex; gap: .35rem; flex-wrap: wrap; }
+.settings-nav a { padding: .55rem .75rem; border-radius: .65rem; color: var(--text); text-decoration: none; font-weight: 700; }
+.settings-nav a.active, .settings-nav a:hover { background: var(--nav-active); color: var(--brand-blue-strong); }
+.summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; }
+.summary-grid article { padding: .9rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-card, 12px); background: var(--surface); }
+.summary-grid strong { display: block; font-size: 1.4rem; }
+.summary-grid small { color: var(--text-muted); }
+.filters { display: grid; grid-template-columns: 2fr 1fr auto; gap: .75rem; align-items: end; }
+.filters label { display: grid; gap: .3rem; font-weight: 700; }
+.layout { display: grid; grid-template-columns: minmax(280px, .9fr) minmax(0, 1.3fr); gap: 1rem; align-items: start; }
+.panel { padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius-card, 12px); background: var(--surface); }
+.record-row { width: 100%; display: flex; justify-content: space-between; gap: .75rem; padding: .75rem 0; border: 0; border-top: 1px solid var(--border); background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.record-row:first-of-type { border-top: 0; }
+.record-row.active, .record-row:hover { color: var(--brand-blue-strong); }
+.record-row small { display: block; margin-top: .2rem; color: var(--text-muted); font-weight: 600; }
+.detail header { display: flex; justify-content: space-between; gap: 1rem; align-items: start; }
+.detail header span { color: var(--brand-blue-strong); font-size: .72rem; font-weight: 800; text-transform: uppercase; }
+.detail h3 { margin: .2rem 0 0; }
+.detail dl { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin: 1rem 0 0; }
+.detail dt { color: var(--text-muted); font-size: .72rem; font-weight: 800; text-transform: uppercase; }
+.detail dd { margin: .2rem 0 0; font-weight: 700; }
+.signature-card { margin-top: 1rem; padding: .85rem; border: 1px dashed var(--border); border-radius: .75rem; background: #fff; }
+.signature-card h4 { margin: 0 0 .55rem; }
+.signature-card img { display: block; width: 100%; max-height: 180px; object-fit: contain; background: #fff; }
+.email-note, .empty, .error { color: var(--text-muted); }
+.error { color: var(--danger); font-weight: 700; }
+@media (max-width: 900px) {
+  .summary-grid, .filters, .layout, .detail dl { grid-template-columns: 1fr; }
+}

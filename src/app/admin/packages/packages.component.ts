@@ -7,10 +7,12 @@ import { finalize } from 'rxjs/operators';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { apiErrorMessage, controlError } from '../../shared/form-validation';
 
+import { NativeToggleDirective } from '../../shared/native-toggle.directive';
+
 @Component({
   selector: 'app-packages',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, LoadingSpinnerComponent],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, LoadingSpinnerComponent, NativeToggleDirective],
   templateUrl: './packages.component.html',
   styleUrls: ['./packages.component.scss'],
 })
@@ -106,12 +108,17 @@ export class PackagesComponent implements OnInit {
   save() {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.cdr.detectChanges();
       return;
     }
     const payload = this.form.getRawValue() as PackageRequest;
     const req = this.editing ? this.api.updatePackage(this.editing.id, payload) : this.api.createPackage(payload);
     this.loading = true;
-    req.pipe(finalize(() => (this.loading = false))).subscribe({
+    this.cdr.detectChanges();
+    req.pipe(finalize(() => {
+      this.loading = false;
+      this.cdr.detectChanges();
+    })).subscribe({
       next: () => {
         this.toast.success(this.editing ? 'Package updated' : 'Package created');
         this.reset();
@@ -131,7 +138,10 @@ export class PackagesComponent implements OnInit {
         this.toast.success('Package deactivated');
         this.load();
       },
-      error: (err) => this.toast.error(err?.message || 'Unable to deactivate package'),
+      error: (err) => {
+        this.toast.error(err?.message || 'Unable to deactivate package');
+        this.cdr.detectChanges();
+      },
     });
   }
 
@@ -141,7 +151,10 @@ export class PackagesComponent implements OnInit {
         this.toast.success('Package reactivated');
         this.load();
       },
-      error: (err) => this.toast.error(err?.message || 'Unable to reactivate package'),
+      error: (err) => {
+        this.toast.error(err?.message || 'Unable to reactivate package');
+        this.cdr.detectChanges();
+      },
     });
   }
 }

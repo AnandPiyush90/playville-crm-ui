@@ -116,6 +116,27 @@ export interface DisclaimerTemplateView {
   contentHtml?: string;
 }
 
+export interface DisclaimerAcceptanceRow {
+  id: number;
+  acceptanceId?: number;
+  status?: string;
+  title?: string;
+  version?: string;
+  signerName?: string;
+  signerRelationship?: string;
+  acceptedAt?: string;
+  customerId?: number;
+  customerName?: string;
+  phone?: string;
+  email?: string;
+  acceptanceMethod?: string;
+  channel?: string;
+  signatureDataUrl?: string;
+  childrenSummary?: string;
+  hasSignature?: boolean;
+  evidenceSha256?: string;
+}
+
 export interface BranchDto {
   id: number;
   branchCode: string;
@@ -293,7 +314,9 @@ export class CrmApiService {
     return this.get<any>('/enquiries', params);
   }
   getEnquiry(id: number) { return this.get<EnquiryResponse>(`/enquiries/${id}`); }
-  createEnquiry(payload: EnquiryRequest) { return this.post<EnquiryResponse>('/enquiries', payload); }
+  createEnquiry(payload: EnquiryRequest, idempotencyKey: string) {
+    return this.postWithIdempotency<EnquiryResponse>('/enquiries', payload, idempotencyKey);
+  }
   updateEnquiry(id: number, payload: EnquiryRequest) { return this.put<EnquiryResponse>(`/enquiries/${id}`, payload); }
   updateEnquiryStatus(id: number, status: EnquiryStatus) { return this.patch<EnquiryResponse>(`/enquiries/${id}/status`, { status }); }
   convertEnquiry(id: number) { return this.post<EnquiryResponse>(`/enquiries/${id}/convert`, {}); }
@@ -302,13 +325,17 @@ export class CrmApiService {
   getBranch(id: number) { return this.get<BranchDto>(`/branches/${id}`); }
   updateBranch(id: number, payload: Partial<BranchDto>) { return this.put<BranchDto>(`/branches/${id}`, payload); }
   listDisclaimerTemplates() { return this.get<DisclaimerTemplateView[]>('/disclaimer-templates'); }
+  getDisclaimerTemplateSample() { return this.get<DisclaimerTemplateView>('/disclaimer-templates/library/default'); }
   createDisclaimerTemplate(payload: { templateCode: string; version: string; title: string; contentHtml: string }) {
     return this.post<DisclaimerTemplateView>('/disclaimer-templates', payload);
   }
   updateDisclaimerTemplate(id: number, payload: { templateCode: string; version: string; title: string; contentHtml: string }) {
     return this.put<DisclaimerTemplateView>(`/disclaimer-templates/${id}`, payload);
   }
+  copyDisclaimerTemplate(id: number) { return this.post<DisclaimerTemplateView>(`/disclaimer-templates/${id}/new-draft`, {}); }
   publishDisclaimerTemplate(id: number) { return this.post<DisclaimerTemplateView>(`/disclaimer-templates/${id}/publish`, {}); }
+  activateDisclaimerTemplate(id: number) { return this.post<DisclaimerTemplateView>(`/disclaimer-templates/${id}/activate`, {}); }
+  listDisclaimerAcceptances() { return this.get<DisclaimerAcceptanceRow[]>('/disclaimer-acceptances'); }
 
   listStaff() { return this.get<StaffDto[]>('/staff'); }
   createStaff(payload: CreateStaffRequest) { return this.post<StaffDto>('/staff', payload); }

@@ -140,16 +140,26 @@ export class BookingsComponent implements OnInit {
     const id = this.birthdayForm.controls.customerId.value;
     this.selectedCustomer = undefined;
     this.birthdayForm.patchValue({ kidId: null });
-    if (!id) return;
+    if (!id) {
+      this.cdr.detectChanges();
+      return;
+    }
     this.customersApi.getCustomerById(id).subscribe({
-      next: (customer) => (this.selectedCustomer = customer),
-      error: (err) => this.toast.error(err?.message || 'Unable to load kids for customer'),
+      next: (customer) => {
+        this.selectedCustomer = customer;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.toast.error(err?.message || 'Unable to load kids for customer');
+        this.cdr.detectChanges();
+      },
     });
   }
 
   createBirthday() {
     if (this.birthdayForm.invalid) {
       this.birthdayForm.markAllAsTouched();
+      this.cdr.detectChanges();
       return;
     }
     const raw = this.birthdayForm.getRawValue();
@@ -181,6 +191,7 @@ export class BookingsComponent implements OnInit {
   createTrip() {
     if (this.tripForm.invalid) {
       this.tripForm.markAllAsTouched();
+      this.cdr.detectChanges();
       return;
     }
     this.api.createSchoolTrip(this.tripForm.getRawValue() as any).subscribe({

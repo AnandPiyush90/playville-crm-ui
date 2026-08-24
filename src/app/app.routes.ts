@@ -29,6 +29,8 @@ import { AuditReportComponent } from './admin/audit/audit-report.component';
 import { EmailTemplatesComponent } from './admin/email-templates/email-templates.component';
 import { EmailSettingsComponent } from './admin/email-settings/email-settings.component';
 import { EmailDeliveriesComponent } from './admin/email-deliveries/email-deliveries.component';
+import { DisclaimerTemplatesComponent } from './admin/disclaimer-templates/disclaimer-templates.component';
+import { DisclaimerDashboardComponent } from './admin/disclaimer-dashboard/disclaimer-dashboard.component';
 import { PublicDisclaimerComponent } from './public/public-disclaimer.component';
 
 export const routes: Routes = [
@@ -49,6 +51,8 @@ export const routes: Routes = [
       { path: 'packages', component: PackagesComponent },
       { path: 'purchases', component: PurchasesComponent },
       { path: 'branches', component: BranchesComponent },
+      { path: 'disclaimer-templates', component: DisclaimerTemplatesComponent },
+      { path: 'disclaimer-dashboard', component: DisclaimerDashboardComponent },
       { path: 'email-settings', component: EmailSettingsComponent },
       { path: 'email-templates', component: EmailTemplatesComponent },
       { path: 'email-deliveries', component: EmailDeliveriesComponent },

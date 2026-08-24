@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../auth.service';
 import { ToastService } from '../../toast/toast.service';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
+import { finalize } from 'rxjs/operators';
 import { InvoiceInventoryApiService, ProductResponse } from '../invoice-inventory-api.service';
 import { BirthdayBookingApiService, BirthdayCatalogItem } from './birthday-booking-api.service';
 
@@ -85,17 +86,28 @@ export class BirthdayCatalogSettingsComponent implements OnInit {
     if (raw.inventoryMode !== 'NONE' && !raw.skuId) { this.toast.error('Select an inventory SKU for an inventory-managed offering.'); return; }
     const payload = { ...raw, itemCode: raw.itemCode!.trim().toUpperCase(), itemName: raw.itemName!.trim(), unitLabel: raw.unitLabel!.trim() };
     this.saving = true;
+    this.cdr.detectChanges();
     const request = this.editingId ? this.api.updateCatalogItem(this.editingId, payload) : this.api.createCatalogItem(payload);
-    request.subscribe({ next: () => { this.saving = false; this.toast.success(this.editingId ? 'Birthday offering updated.' : 'Birthday offering created.'); this.clear(); this.load(); },
-      error: error => { this.saving = false; this.toast.error(error?.error?.message || 'Unable to save birthday offering.'); this.cdr.detectChanges(); } });
+    request.pipe(finalize(() => {
+      this.saving = false;
+      this.cdr.detectChanges();
+    })).subscribe({
+      next: () => { this.toast.success(this.editingId ? 'Birthday offering updated.' : 'Birthday offering created.'); this.clear(); this.load(); },
+      error: error => { this.toast.error(error?.error?.message || 'Unable to save birthday offering.'); },
+    });
   }
 
   saveBranch(item: BirthdayCatalogItem) {
     const draft = this.branchDrafts[item.id];
     if (draft.reserveInventory && !item.skuId) { this.toast.error('Admin must link a SKU before stock reservation can be enabled.'); return; }
-    this.saving = true; this.api.configureBranchCatalogItem(item.id, { ...draft, unitPriceOverride: draft.unitPriceOverride === '' ? null : draft.unitPriceOverride }).subscribe({
-      next: () => { this.saving = false; this.toast.success(`${item.itemName} branch configuration saved.`); this.load(); },
-      error: error => { this.saving = false; this.toast.error(error?.error?.message || 'Unable to save branch configuration.'); this.cdr.detectChanges(); },
+    this.saving = true;
+    this.cdr.detectChanges();
+    this.api.configureBranchCatalogItem(item.id, { ...draft, unitPriceOverride: draft.unitPriceOverride === '' ? null : draft.unitPriceOverride }).pipe(finalize(() => {
+      this.saving = false;
+      this.cdr.detectChanges();
+    })).subscribe({
+      next: () => { this.toast.success(`${item.itemName} branch configuration saved.`); this.load(); },
+      error: error => { this.toast.error(error?.error?.message || 'Unable to save branch configuration.'); },
     });
   }
 

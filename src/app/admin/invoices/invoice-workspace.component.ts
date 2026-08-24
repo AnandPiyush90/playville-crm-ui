@@ -237,8 +237,20 @@ export class InvoiceWorkspaceComponent implements OnInit {
   }
 
   private loadLookups() {
-    this.customersApi.listCustomers(0, 100).subscribe({ next: (page) => (this.customers = page.content ?? []), error: () => undefined });
-    this.checkinApi.getActiveCheckins().subscribe({ next: (rows) => (this.activeCheckins = Array.isArray(rows) ? rows : []), error: () => undefined });
+    this.customersApi.listCustomers(0, 100).subscribe({
+      next: (page) => {
+        this.customers = page.content ?? [];
+        this.cdr.detectChanges();
+      },
+      error: () => undefined,
+    });
+    this.checkinApi.getActiveCheckins().subscribe({
+      next: (rows) => {
+        this.activeCheckins = Array.isArray(rows) ? rows : [];
+        this.cdr.detectChanges();
+      },
+      error: () => undefined,
+    });
   }
 
   private numberParam(name: string): number | undefined {

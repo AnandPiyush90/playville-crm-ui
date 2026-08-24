@@ -4,7 +4,9 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BirthdayBookingApiService, BirthdayDecorationPackage } from './birthday-booking-api.service';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { ToastService } from '../../toast/toast.service';
+import { finalize } from 'rxjs/operators';
 import { apiErrorMessage, controlError } from '../../shared/form-validation';
+
 
 @Component({
   selector: 'app-birthday-decoration-packages',
@@ -57,18 +59,27 @@ export class BirthdayDecorationPackagesComponent implements OnInit {
     const value = this.form.getRawValue();
     const payload = { packageCode: value.packageCode!.trim(), packageName: value.packageName!.trim(), description: value.description?.trim() || undefined, price: String(value.price ?? 0), taxRate: String(value.taxRate ?? 0), active: value.active ?? true };
     this.saving = true;
+    this.cdr.detectChanges();
     const request = this.editing ? this.api.updateDecorationPackage(this.editing.id, payload) : this.api.createDecorationPackage(payload);
-    request.subscribe({
-      next: () => { this.saving = false; this.toast.success(this.editing ? 'Decoration package updated.' : 'Decoration package created.'); this.reset(); this.load(); },
-      error: error => { this.saving = false; this.error = apiErrorMessage(error, 'Unable to save decoration package.'); this.cdr.detectChanges(); },
+    request.pipe(finalize(() => {
+      this.saving = false;
+      this.cdr.detectChanges();
+    })).subscribe({
+      next: () => { this.toast.success(this.editing ? 'Decoration package updated.' : 'Decoration package created.'); this.reset(); this.load(); },
+      error: error => { this.error = apiErrorMessage(error, 'Unable to save decoration package.'); },
     });
   }
 
   deactivate(pkg: BirthdayDecorationPackage) {
     if (!pkg.active || !confirm(`Deactivate ${pkg.packageName}? It will no longer be selectable for new quotes.`)) return;
-    this.api.deactivateDecorationPackage(pkg.id).subscribe({
+    this.saving = true;
+    this.cdr.detectChanges();
+    this.api.deactivateDecorationPackage(pkg.id).pipe(finalize(() => {
+      this.saving = false;
+      this.cdr.detectChanges();
+    })).subscribe({
       next: () => { this.toast.success('Decoration package deactivated.'); this.load(); },
-      error: error => { this.error = apiErrorMessage(error, 'Unable to deactivate decoration package.'); this.cdr.detectChanges(); },
+      error: error => { this.error = apiErrorMessage(error, 'Unable to deactivate decoration package.'); },
     });
   }
 

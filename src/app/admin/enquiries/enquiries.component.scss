@@ -43,9 +43,16 @@ textarea {
   font: inherit;
 }
 
-textarea {
-  min-height: 5.25rem;
-  resize: vertical;
+input[type='date'] {
+  position: relative;
+  min-height: 2.75rem;
+  color-scheme: light;
+}
+input[type='date']::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 1;
+  width: 1.15rem;
+  height: 1.15rem;
 }
 
 .wide {

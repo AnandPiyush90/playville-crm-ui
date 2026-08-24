@@ -28,4 +28,12 @@ describe('CustomerOnboardComponent', () => {
     const component = createComponent({ disclaimerRequiredForPhysicalVisit: false, tabletSignatureEnabled: true, emailConfirmationEnabled: false, configurationReady: false });
     expect(component.requiresDisclaimer()).toBe(false);
   });
+
+  it('enables the sign action after guardian and child details are entered', () => {
+    const component = createComponent({ disclaimerRequiredForPhysicalVisit: true, tabletSignatureEnabled: true, emailConfirmationEnabled: false, configurationReady: false });
+    expect(component.canPrepareDisclaimer()).toBe(false);
+    component.form.patchValue({ parentName: 'Asha', phoneNumber: '9876543210' });
+    component.kids.at(0).patchValue({ kidName: 'Riya', dob: '2020-01-01', gender: 'Female' });
+    expect(component.canPrepareDisclaimer()).toBe(true);
+  });
 });

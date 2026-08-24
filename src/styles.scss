@@ -172,16 +172,68 @@ textarea {
 textarea { min-height: 5.5rem; resize: vertical; }
 input[type='checkbox'],
 input[type='radio'] {
-  width: 1.05rem !important;
-  min-width: 1.05rem !important;
-  max-width: 1.05rem !important;
-  min-height: 1.05rem !important;
-  height: 1.05rem !important;
+  -webkit-appearance: auto;
+  appearance: auto;
+  display: inline-block !important;
+  width: 1.15rem !important;
+  min-width: 1.15rem !important;
+  max-width: 1.15rem !important;
+  height: 1.15rem !important;
+  min-height: 1.15rem !important;
+  margin: 0.2rem 0.45rem 0 0 !important;
   padding: 0 !important;
-  margin: 0.15rem 0 0;
   flex-shrink: 0;
+  vertical-align: middle;
+  background: none !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
   accent-color: var(--brand-blue);
   cursor: pointer;
+  pointer-events: auto !important;
+  position: relative;
+  z-index: 2;
+}
+
+input[type='radio'] {
+  border-radius: 50% !important;
+}
+
+input[type='checkbox']:focus,
+input[type='radio']:focus {
+  border: none !important;
+  box-shadow: 0 0 0 4px rgba(31, 140, 255, 0.18) !important;
+}
+
+input[type='date'],
+input[type='time'] {
+  position: relative;
+  padding-right: 2.4rem !important;
+  -webkit-appearance: auto;
+  appearance: auto;
+  cursor: pointer;
+  pointer-events: auto !important;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] input[type='date'],
+:root[data-theme='dark'] input[type='time'] {
+  color-scheme: dark;
+}
+
+input[type='date']::-webkit-calendar-picker-indicator,
+input[type='time']::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  pointer-events: auto !important;
+  opacity: 1;
+  display: block;
+  width: 1.15rem;
+  height: 1.15rem;
+  position: absolute;
+  right: 0.55rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
 }
 
 input:focus,

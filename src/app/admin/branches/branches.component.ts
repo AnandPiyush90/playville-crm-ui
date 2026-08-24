@@ -1,16 +1,18 @@
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { BranchDto, CrmApiService, DisclaimerTemplateView } from '../crm-api.service';
 import { ToastService } from '../../toast/toast.service';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
-import { apiErrorMessage, controlError, optionalPhoneValidator } from '../../shared/form-validation';
+import { NativeToggleDirective } from '../../shared/native-toggle.directive';
+import { apiErrorMessage, controlError, optionalEmailValidator, optionalPhoneValidator } from '../../shared/form-validation';
 
 @Component({
   selector: 'app-branches',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, LoadingSpinnerComponent],
+  imports: [CommonModule, RouterModule, ReactiveFormsModule, LoadingSpinnerComponent, NativeToggleDirective],
   templateUrl: './branches.component.html',
   styleUrls: ['./branches.component.scss'],
 })
@@ -34,7 +36,7 @@ export class BranchesComponent implements OnInit {
     openTime: ['', Validators.required],
     closeTime: ['', Validators.required],
     closedDay: [''],
-    notificationEmail: ['', Validators.email],
+    notificationEmail: ['', optionalEmailValidator],
     invoiceLegalName: ['', Validators.maxLength(150)],
     invoicePrefix: ['', [Validators.maxLength(20), Validators.pattern(/^[A-Z0-9][A-Z0-9/-]{0,19}$/)]],
     settlementRate: [0, [Validators.min(0), Validators.max(100)]],
@@ -45,8 +47,8 @@ export class BranchesComponent implements OnInit {
     invoiceTerms: ['', Validators.maxLength(5000)],
     invoiceFooter: ['', Validators.maxLength(500)],
     emailSharingEnabled: [false],
-    invoiceFromEmail: ['', Validators.email],
-    invoiceReplyToEmail: ['', Validators.email],
+    invoiceFromEmail: ['', optionalEmailValidator],
+    invoiceReplyToEmail: ['', optionalEmailValidator],
     whatsappSharingEnabled: [false],
     whatsappPhoneNumberId: ['', Validators.pattern(/^[0-9]{5,30}$/)],
     whatsappInvoiceTemplateName: ['', Validators.pattern(/^[a-z0-9_]{1,512}$/)],
@@ -63,7 +65,7 @@ export class BranchesComponent implements OnInit {
     templateCode: ['PLAYVILLE_WAIVER', Validators.required],
     version: ['1.0', Validators.required],
     title: ['PlayVille Guardian Disclaimer', Validators.required],
-    contentHtml: ['<p>I confirm that I am the parent or legal guardian, I have read this disclaimer, and I accept the risks of indoor play at PlayVille.</p>', Validators.required],
+    contentHtml: ['', Validators.required],
   });
 
   constructor(private api: CrmApiService, private toast: ToastService, private cdr: ChangeDetectorRef) {}
@@ -93,6 +95,7 @@ export class BranchesComponent implements OnInit {
       },
     });
     this.loadTemplates();
+    this.loadSampleContent(false);
   }
 
   loadTemplates() {
@@ -101,8 +104,9 @@ export class BranchesComponent implements OnInit {
         this.templates = this.asArray<DisclaimerTemplateView>(rows);
         this.cdr.detectChanges();
       },
-      error: () => {
+      error: (err) => {
         this.templates = [];
+        this.toast.error(apiErrorMessage(err, 'Unable to load disclaimer templates'));
       },
     });
   }
@@ -114,6 +118,22 @@ export class BranchesComponent implements OnInit {
 
   publishedTemplates() {
     return this.templates.filter(template => template.status === 'PUBLISHED');
+  }
+
+  loadSampleContent(overwrite = true) {
+    this.api.getDisclaimerTemplateSample().subscribe({
+      next: (sample) => {
+        if (!overwrite && this.templateForm.controls.contentHtml.value?.trim()) return;
+        this.templateForm.patchValue({
+          templateCode: sample.templateCode || 'PLAYVILLE_CONDITIONS_OF_ENTRY',
+          version: this.editingTemplateId ? this.templateForm.controls.version.value : (sample.version || '1.0'),
+          title: sample.title || 'PlayVille Conditions of Entry',
+          contentHtml: sample.contentHtml || '',
+        });
+        this.cdr.detectChanges();
+      },
+      error: (err) => this.toast.error(apiErrorMessage(err, 'Unable to load the PlayVille sample template')),
+    });
   }
 
   private asArray<T>(value: any): T[] {
@@ -166,9 +186,18 @@ export class BranchesComponent implements OnInit {
     this.form.patchValue({ disclaimerRequiredForPhysicalVisit: required });
   }
 
+  toggleCheckbox(controlName: 'emailSharingEnabled' | 'whatsappSharingEnabled' | 'tabletSignatureEnabled' | 'emailConfirmationEnabled' | 'disclaimerResignOnNewVersion') {
+    const control = this.form.controls[controlName];
+    control.setValue(!control.value);
+    control.markAsDirty();
+  }
+
   save() {
-    if (!this.selected || this.form.invalid) {
-      this.form.markAllAsTouched();
+    this.form.markAllAsTouched();
+    this.cdr.detectChanges();
+    if (!this.selected) return;
+    if (this.form.invalid) {
+      this.toast.error(this.firstFormError() || 'Fix the highlighted fields, then save branch settings.');
       return;
     }
     const raw = this.form.getRawValue();
@@ -184,6 +213,7 @@ export class BranchesComponent implements OnInit {
       return;
     }
     this.loading = true;
+    this.cdr.detectChanges();
     this.api.updateBranch(this.selected.id, {
       branchName: raw.branchName ?? undefined,
       address: raw.address ?? undefined,
@@ -217,7 +247,10 @@ export class BranchesComponent implements OnInit {
       disclaimerEmailLinkTtlHours: raw.disclaimerEmailLinkTtlHours ?? 24,
       disclaimerResignOnNewVersion: raw.disclaimerResignOnNewVersion ?? true,
       activeDisclaimerTemplateId: raw.activeDisclaimerTemplateId ?? 0,
-    }).pipe(finalize(() => (this.loading = false))).subscribe({
+    }).pipe(finalize(() => {
+      this.loading = false;
+      this.cdr.detectChanges();
+    })).subscribe({
       next: () => {
         this.toast.success('Branch updated');
         this.load();
@@ -227,23 +260,87 @@ export class BranchesComponent implements OnInit {
   }
 
   saveTemplate() {
+    this.persistTemplate(false);
+  }
+
+  publishAndActivate() {
+    this.persistTemplate(true);
+  }
+
+  private persistTemplate(activate: boolean) {
     if (this.templateForm.invalid) {
       this.templateForm.markAllAsTouched();
+      this.toast.error('Fill in the disclaimer title and content first.');
       return;
     }
     const payload = this.templateForm.getRawValue() as { templateCode: string; version: string; title: string; contentHtml: string };
+    if (!this.editingTemplateId) {
+      const existing = this.templates.find(template => template.templateCode === payload.templateCode && template.version === payload.version);
+      if (existing?.status === 'PUBLISHED') {
+        if (activate) {
+          this.activatePublished(existing.id);
+          return;
+        }
+        this.toast.error('This version is already published. Change the version number to save a new draft.');
+        return;
+      }
+      if (existing) this.editingTemplateId = existing.id;
+    }
     this.templateBusy = true;
     const request = this.editingTemplateId
       ? this.api.updateDisclaimerTemplate(this.editingTemplateId, payload)
       : this.api.createDisclaimerTemplate(payload);
-    request.pipe(finalize(() => (this.templateBusy = false))).subscribe({
-      next: () => {
-        this.toast.success(this.editingTemplateId ? 'Draft template updated' : 'Draft template created');
-        this.editingTemplateId = undefined;
-        this.loadTemplates();
+    request.subscribe({
+      next: (saved) => {
+        const id = Number(saved?.id);
+        if (!id) {
+          this.templateBusy = false;
+          this.cdr.detectChanges();
+          this.toast.error('The disclaimer template was saved, but its id was missing. Refresh Branch Settings and try Publish and activate again.');
+          this.loadTemplates();
+          return;
+        }
+        this.editingTemplateId = id;
+        if (!activate) {
+          this.templateBusy = false;
+          this.cdr.detectChanges();
+          this.toast.success('Draft template saved. Publish and activate it so staff can collect signatures.');
+          this.loadTemplates();
+          return;
+        }
+        this.api.publishDisclaimerTemplate(id).pipe(finalize(() => {
+          this.templateBusy = false;
+          this.cdr.detectChanges();
+        })).subscribe({
+          next: (published) => this.afterActivated(published),
+          error: (err) => this.toast.error(apiErrorMessage(err, 'Unable to publish the template')),
+        });
       },
-      error: (err) => this.toast.error(apiErrorMessage(err, 'Unable to save the disclaimer template')),
+      error: (err) => {
+        this.templateBusy = false;
+        this.cdr.detectChanges();
+        this.toast.error(apiErrorMessage(err, 'Unable to save the disclaimer template'));
+      },
     });
+  }
+
+  private activatePublished(id: number) {
+    this.templateBusy = true;
+    this.api.activateDisclaimerTemplate(id).pipe(finalize(() => {
+      this.templateBusy = false;
+      this.cdr.detectChanges();
+    })).subscribe({
+      next: (published) => this.afterActivated(published),
+      error: (err) => this.toast.error(apiErrorMessage(err, 'Unable to activate the template')),
+    });
+  }
+
+  private afterActivated(published: DisclaimerTemplateView) {
+    this.editingTemplateId = undefined;
+    const id = Number(published?.id);
+    if (id) this.form.patchValue({ activeDisclaimerTemplateId: id });
+    this.toast.success('Disclaimer published and activated. Staff can collect signatures on onboarding.');
+    this.loadTemplates();
   }
 
   editTemplate(template: DisclaimerTemplateView) {
@@ -258,9 +355,12 @@ export class BranchesComponent implements OnInit {
 
   publishTemplate(template: DisclaimerTemplateView) {
     this.templateBusy = true;
-    this.api.publishDisclaimerTemplate(template.id).pipe(finalize(() => (this.templateBusy = false))).subscribe({
+    this.api.publishDisclaimerTemplate(template.id).pipe(finalize(() => {
+      this.templateBusy = false;
+      this.cdr.detectChanges();
+    })).subscribe({
       next: (published) => {
-        this.toast.success('Template published. Select it as the active version, then save branch settings.');
+        this.toast.success('Disclaimer published and activated for this branch. Staff can collect signatures now.');
         this.form.patchValue({ activeDisclaimerTemplateId: published.id });
         this.loadTemplates();
       },
@@ -270,5 +370,19 @@ export class BranchesComponent implements OnInit {
 
   fieldError(name: string, label: string): string {
     return controlError(this.form.get(name), label);
+  }
+
+  private firstFormError(): string {
+    const labels: Record<string, string> = {
+      branchName: 'Branch name', address: 'Address', city: 'City', phone: 'Official phone', alternatePhone: 'Alternate phone',
+      notificationEmail: 'Notification email', invoicePrefix: 'Invoice prefix', gstin: 'GSTIN', panNumber: 'PAN',
+      taxStateCode: 'State code', invoiceFromEmail: 'From email', invoiceReplyToEmail: 'Reply-to email',
+      whatsappPhoneNumberId: 'WhatsApp phone number ID', whatsappInvoiceTemplateName: 'Template name', whatsappLanguageCode: 'Template language',
+      openTime: 'Opening time', closeTime: 'Closing time',
+    };
+    for (const [name, control] of Object.entries(this.form.controls) as [string, AbstractControl][]) {
+      if (control.invalid) return controlError(control, labels[name] || name) || `${labels[name] || name} is invalid.`;
+    }
+    return '';
   }
 }

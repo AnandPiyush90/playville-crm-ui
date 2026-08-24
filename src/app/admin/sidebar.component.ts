@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { AppTheme, ThemeService } from '../theme.service';
@@ -17,31 +17,80 @@ import { AuthService } from '../auth.service';
           <small>Admin CRM</small>
         </span>
       </header>
-      <ul class="nav-list">
-        <li><a routerLink="/admin/customers" routerLinkActive="active">Customers</a></li>
-        <li><a routerLink="/admin/customers/new" routerLinkActive="active">Onboard Customer</a></li>
-        <li><a routerLink="/admin/kids" routerLinkActive="active">Kids</a></li>
-        <li><a routerLink="/admin/packages" routerLinkActive="active">Packages</a></li>
-        <li><a routerLink="/admin/purchases" routerLinkActive="active">Purchases</a></li>
-        <li><a routerLink="/admin/checkin" routerLinkActive="active">Check-in / Check-out</a></li>
-        <li><a routerLink="/admin/invoices" routerLinkActive="active">Invoices</a></li>
-        <li><a routerLink="/admin/inventory" routerLinkActive="active">Inventory</a></li>
-        <li><a routerLink="/admin/enquiries" routerLinkActive="active">Enquiries</a></li>
-        <li><a routerLink="/admin/trial-reports" routerLinkActive="active">Trial Reports</a></li>
-        <li *ngIf="canConfigure"><a routerLink="/admin/audit-report" routerLinkActive="active">Audit Report</a></li>
-        <li><a routerLink="/admin/bookings" routerLinkActive="active">Bookings</a></li>
-        <li><a routerLink="/admin/birthday-bookings" routerLinkActive="active">Birthday Calendar</a></li>
-        <li><a routerLink="/admin/birthday-enquiries-calendar" routerLinkActive="active">Birthday Enquiries</a></li>
-        <li><a routerLink="/admin/birthday-bookings/new" routerLinkActive="active">New Birthday Booking</a></li>
-        <li><a routerLink="/admin/birthday-booking-policy" routerLinkActive="active">Birthday Settings</a></li>
-        <li><a routerLink="/admin/birthday-decoration-packages" routerLinkActive="active">Decoration Packages</a></li>
-        <li *ngIf="canConfigure"><a routerLink="/admin/birthday-offerings" routerLinkActive="active">Birthday Offerings</a></li>
-        <li *ngIf="isAdmin"><a routerLink="/admin/branches" routerLinkActive="active">Branch Settings</a></li>
-        <li *ngIf="isAdmin"><a routerLink="/admin/email-settings" routerLinkActive="active">Email Configuration</a></li>
-        <li *ngIf="isAdmin"><a routerLink="/admin/email-templates" routerLinkActive="active">Email Templates</a></li>
-        <li *ngIf="isAdmin"><a routerLink="/admin/email-deliveries" routerLinkActive="active">Email Deliveries</a></li>
-        <li><a routerLink="/admin/staff" routerLinkActive="active">Staff</a></li>
-      </ul>
+      <nav class="nav-list" aria-label="Admin navigation">
+        <section class="nav-group">
+          <h2>Customer Operations</h2>
+          <ul>
+            <li><a routerLink="/admin/customers" routerLinkActive="active">Customers</a></li>
+            <li><a routerLink="/admin/customers/new" routerLinkActive="active">Onboard Customer</a></li>
+            <li><a routerLink="/admin/kids" routerLinkActive="active">Kids</a></li>
+            <li><a routerLink="/admin/checkin" routerLinkActive="active">Check-in / Check-out</a></li>
+            <li><a routerLink="/admin/enquiries" routerLinkActive="active">Enquiries</a></li>
+          </ul>
+        </section>
+
+        <section class="nav-group">
+          <h2>Sales &amp; Finance</h2>
+          <ul>
+            <li><a routerLink="/admin/packages" routerLinkActive="active">Packages</a></li>
+            <li><a routerLink="/admin/purchases" routerLinkActive="active">Purchases</a></li>
+            <li><a routerLink="/admin/invoices" routerLinkActive="active">Invoices</a></li>
+          </ul>
+        </section>
+
+        <section class="nav-group">
+          <h2>Bookings &amp; Events</h2>
+          <ul>
+            <li><a routerLink="/admin/bookings" routerLinkActive="active">Bookings</a></li>
+            <li><a routerLink="/admin/birthday-bookings" routerLinkActive="active">Birthday Calendar</a></li>
+            <li><a routerLink="/admin/birthday-enquiries-calendar" routerLinkActive="active">Birthday Enquiries</a></li>
+            <li><a routerLink="/admin/birthday-bookings/new" routerLinkActive="active">New Birthday Booking</a></li>
+            <li><a routerLink="/admin/birthday-booking-policy" routerLinkActive="active">Birthday Settings</a></li>
+            <li><a routerLink="/admin/birthday-decoration-packages" routerLinkActive="active">Decoration Packages</a></li>
+            <li *ngIf="canConfigure"><a routerLink="/admin/birthday-offerings" routerLinkActive="active">Birthday Offerings</a></li>
+          </ul>
+        </section>
+
+        <section class="nav-group">
+          <h2>Reporting</h2>
+          <ul>
+            <li><a routerLink="/admin/trial-reports" routerLinkActive="active">Trial Reports</a></li>
+            <li *ngIf="canConfigure"><a routerLink="/admin/audit-report" routerLinkActive="active">Audit Report</a></li>
+          </ul>
+        </section>
+
+        <section class="nav-group">
+          <h2>Inventory &amp; Team</h2>
+          <ul>
+            <li><a routerLink="/admin/inventory" routerLinkActive="active">Inventory</a></li>
+            <li><a routerLink="/admin/staff" routerLinkActive="active">Staff</a></li>
+          </ul>
+        </section>
+
+        <section class="nav-group" *ngIf="canConfigure">
+          <h2>Compliance</h2>
+          <ul>
+            <li *ngIf="canConfigure"><a routerLink="/admin/disclaimer-dashboard" routerLinkActive="active">Disclaimer Records</a></li>
+            <li *ngIf="canConfigure"><a routerLink="/admin/disclaimer-templates" routerLinkActive="active">Disclaimer Templates</a></li>
+          </ul>
+        </section>
+
+        <section class="nav-group" *ngIf="isAdmin">
+          <h2>Communications</h2>
+          <ul>
+            <li *ngIf="isAdmin"><a routerLink="/admin/email-settings" routerLinkActive="active">Email Configuration</a></li>
+            <li *ngIf="isAdmin"><a routerLink="/admin/email-templates" routerLinkActive="active">Email Templates</a></li>
+            <li *ngIf="isAdmin"><a routerLink="/admin/email-deliveries" routerLinkActive="active">Email Deliveries</a></li>
+          </ul>
+        </section>
+
+        <section class="nav-group" *ngIf="isAdmin">
+          <h2>Administration</h2>
+          <ul>
+            <li *ngIf="isAdmin"><a routerLink="/admin/branches" routerLinkActive="active">Branch Settings</a></li>
+          </ul>
+        </section>
+      </nav>
       <section class="theme-card">
         <span>Theme</span>
         <div class="theme-switch">
@@ -84,12 +133,29 @@ import { AuthService } from '../auth.service';
         margin-top: 0.1rem;
       }
       .nav-list {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+      .nav-group {
+        margin: 0;
+      }
+      .nav-group h2 {
+        color: var(--text-muted);
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        margin: 0 0 0.35rem 0.75rem;
+        text-transform: uppercase;
+      }
+      .nav-group ul {
         list-style: none;
         padding: 0;
         margin: 0;
         display: flex;
         flex-direction: column;
-        gap: 0.5rem;
+        gap: 0.2rem;
       }
       .nav-list a {
         text-decoration: none;
@@ -150,8 +216,11 @@ export class SidebarComponent {
   isAdmin = false;
   canConfigure = false;
 
-  constructor(private themeService: ThemeService, private auth: AuthService) {
-    this.themeService.theme$.subscribe((theme) => (this.theme = theme));
+  constructor(private themeService: ThemeService, private auth: AuthService, private cdr: ChangeDetectorRef) {
+    this.themeService.theme$.subscribe((theme) => {
+      this.theme = theme;
+      this.cdr.markForCheck();
+    });
     this.isAdmin = this.auth.getUser()?.role?.toLowerCase() === 'admin';
     this.canConfigure = ['admin', 'manager'].includes(this.auth.getUser()?.role?.toLowerCase() ?? '');
   }

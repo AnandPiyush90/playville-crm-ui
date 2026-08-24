@@ -1,0 +1,28 @@
+.disclaimer-templates-page { max-width: 1180px; margin: 0 auto; display: grid; gap: 1rem; }
+.eyebrow { color: var(--brand-blue-strong); font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.settings-nav { display: flex; gap: .35rem; flex-wrap: wrap; }
+.settings-nav a { padding: .55rem .75rem; border-radius: .65rem; color: var(--text); text-decoration: none; font-weight: 700; }
+.settings-nav a.active, .settings-nav a:hover { background: var(--nav-active); color: var(--brand-blue-strong); }
+.layout { display: grid; grid-template-columns: minmax(280px, .9fr) minmax(0, 1.4fr); gap: 1rem; align-items: start; }
+.panel { padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius-card, 12px); background: var(--surface); }
+.section-heading { display: flex; justify-content: space-between; gap: 1rem; align-items: start; margin-bottom: 1rem; }
+.section-heading h3, .section-heading p { margin: 0; }
+.section-heading p, .empty, .preview p { color: var(--text-muted); }
+.template-row { display: flex; justify-content: space-between; gap: .75rem; align-items: center; padding: .75rem 0; border-top: 1px solid var(--border); }
+.template-row:first-of-type { border-top: 0; }
+.template-row small { display: block; margin-top: .2rem; color: var(--text-muted); }
+.row-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.form-grid .wide { grid-column: 1 / -1; }
+label { display: grid; gap: .35rem; font-weight: 700; }
+textarea { min-height: 18rem; line-height: 1.5; font-family: inherit; }
+.editor-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .55rem; margin: 1rem 0; }
+.preview { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.preview-body { max-height: 22rem; overflow: auto; padding: 1rem; border: 1px solid var(--border); border-radius: .75rem; background: var(--surface-soft, #f6f7fb); line-height: 1.55; }
+.preview-body ol { padding-left: 1.2rem; }
+.error-banner { color: var(--danger); font-weight: 700; }
+@media (max-width: 900px) {
+  .layout, .form-grid { grid-template-columns: 1fr; }
+  .row-actions { width: 100%; }
+  .row-actions .button { flex: 1; }
+}

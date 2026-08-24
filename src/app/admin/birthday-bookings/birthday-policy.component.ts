@@ -6,6 +6,7 @@ import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-sp
 import { ToastService } from '../../toast/toast.service';
 import { apiErrorMessage } from '../../shared/form-validation';
 
+
 @Component({ selector: 'app-birthday-policy', standalone: true, imports: [CommonModule, ReactiveFormsModule, LoadingSpinnerComponent], templateUrl: './birthday-policy.component.html', styleUrls: ['./birthday-policy.component.scss'] })
 export class BirthdayPolicyComponent implements OnInit {
   loading = true; saving = false; error = '';

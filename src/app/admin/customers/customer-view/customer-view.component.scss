@@ -32,6 +32,18 @@
   border: 1px solid var(--border);
 }
 
+.signature-preview {
+  display: block;
+  width: min(100%, 360px);
+  max-height: 140px;
+  margin-top: 0.75rem;
+  padding: 0.5rem;
+  object-fit: contain;
+  background: #fff;
+  border: 1px dashed var(--border);
+  border-radius: 0.65rem;
+}
+
 .kids-shell {
   display: grid;
   gap: 1.25rem;

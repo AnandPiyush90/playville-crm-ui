@@ -89,10 +89,20 @@ export interface DisclaimerView {
   status: string;
   title?: string;
   contentHtml?: string;
+  signerName?: string;
+  signerRelationship?: string;
   channel?: string;
   email?: string;
   expiresAt?: string;
   acceptedAt?: string;
+  customerId?: number;
+  customerName?: string;
+  phone?: string;
+  acceptanceMethod?: string;
+  signatureDataUrl?: string;
+  childrenSummary?: string;
+  hasSignature?: boolean;
+  version?: string;
 }
 
 export interface BranchDisclaimerConfig {
@@ -196,10 +206,11 @@ export class CustomerService {
     return this.http.get<any>(`${this.base}/customers/${id}`, { headers: this.authHeaders() }).pipe(
       map((r) => {
         const payload = this.unwrap<any>(r);
-        if (payload?.customer) {
-          return payload.customer as CustomerDto;
+        const customer = (payload?.customer ?? payload) as CustomerDto;
+        if (!customer || typeof customer !== 'object' || customer.id == null) {
+          throw new Error('Customer response was empty or invalid.');
         }
-        return payload as CustomerDto;
+        return customer;
       })
     );
   }

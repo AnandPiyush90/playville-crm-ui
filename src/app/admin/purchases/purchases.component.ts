@@ -60,14 +60,20 @@ export class PurchasesComponent implements OnInit {
         this.customers = page.content ?? [];
         this.cdr.detectChanges();
       },
-      error: (err) => this.toast.error(err?.message || 'Unable to load customers'),
+      error: (err) => {
+        this.toast.error(err?.message || 'Unable to load customers');
+        this.cdr.detectChanges();
+      },
     });
     this.api.listPackages().subscribe({
       next: (rows: any) => {
         this.packages = this.asArray<PackageResponse>(rows);
         this.cdr.detectChanges();
       },
-      error: (err) => this.toast.error(err?.message || 'Unable to load packages'),
+      error: (err) => {
+        this.toast.error(err?.message || 'Unable to load packages');
+        this.cdr.detectChanges();
+      },
     });
   }
 
@@ -95,11 +101,18 @@ export class PurchasesComponent implements OnInit {
     const customerId = this.form.controls.customerId.value;
     if (!customerId) {
       this.history = [];
+      this.cdr.detectChanges();
       return;
     }
     this.api.customerPurchaseHistory(customerId).subscribe({
-      next: (rows: any) => (this.history = this.asArray<PurchaseResponse>(rows)),
-      error: (err) => this.toast.error(err?.message || 'Unable to load customer history'),
+      next: (rows: any) => {
+        this.history = this.asArray<PurchaseResponse>(rows);
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.toast.error(err?.message || 'Unable to load customer history');
+        this.cdr.detectChanges();
+      },
     });
   }
 
@@ -114,6 +127,7 @@ export class PurchasesComponent implements OnInit {
   purchase() {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.cdr.detectChanges();
       return;
     }
     const raw = this.form.getRawValue();
@@ -126,9 +140,13 @@ export class PurchasesComponent implements OnInit {
       notes: raw.notes?.trim() || undefined,
     };
     this.loading = true;
+    this.cdr.detectChanges();
     this.api
       .createPurchase(payload, this.purchaseKey || (this.purchaseKey = this.newKey()))
-      .pipe(finalize(() => (this.loading = false)))
+      .pipe(finalize(() => {
+        this.loading = false;
+        this.cdr.detectChanges();
+      }))
       .subscribe({
         next: (purchase) => {
           this.purchaseKey = '';

@@ -1,0 +1,75 @@
+<section class="page-shell disclaimer-dashboard">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Compliance</span>
+      <h2>Disclaimer dashboard</h2>
+      <p class="subtitle">Tablet signatures and email consent records for this branch, including the stored signature image when the guardian signed on a device.</p>
+    </div>
+    <nav class="settings-nav">
+      <a class="active" routerLink="/admin/disclaimer-dashboard">Records</a>
+      <a routerLink="/admin/disclaimer-templates">Templates</a>
+    </nav>
+  </header>
+
+  <div class="summary-grid">
+    <article><strong>{{ rows.length }}</strong><small>Total records</small></article>
+    <article><strong>{{ rows.filter(r => (r.acceptanceMethod || r.channel) === 'TABLET_SIGNATURE').length }}</strong><small>Tablet signatures</small></article>
+    <article><strong>{{ rows.filter(r => (r.acceptanceMethod || r.channel) === 'EMAIL_CONFIRMATION').length }}</strong><small>Email consents</small></article>
+  </div>
+
+  <section class="panel filters">
+    <label>Search<input type="search" [(ngModel)]="search" placeholder="Guardian, signer, phone, child" /></label>
+    <label>Channel
+      <select [(ngModel)]="methodFilter">
+        <option value="ALL">All channels</option>
+        <option value="TABLET_SIGNATURE">Tablet signature</option>
+        <option value="EMAIL_CONFIRMATION">Email consent</option>
+      </select>
+    </label>
+    <button class="button secondary" type="button" (click)="load()" [disabled]="loading">Refresh</button>
+  </section>
+
+  <app-loading-spinner *ngIf="loading" label="Loading disclaimer records..."></app-loading-spinner>
+  <p class="error" *ngIf="error">{{ error }}</p>
+
+  <div class="layout" *ngIf="!loading">
+    <section class="panel">
+      <p class="empty" *ngIf="!filtered().length">No disclaimer records match these filters yet.</p>
+      <button class="record-row" type="button" *ngFor="let row of filtered()" (click)="selected = row" [class.active]="selected?.id === row.id">
+        <div>
+          <strong>{{ row.customerName || row.signerName || 'Guardian' }}</strong>
+          <small>{{ row.phone || row.email || 'No contact' }} · {{ methodLabel(row) }}</small>
+        </div>
+        <span>{{ row.acceptedAt | date:'medium' }}</span>
+      </button>
+    </section>
+
+    <article class="panel detail" *ngIf="selected">
+      <header>
+        <div>
+          <span>{{ methodLabel(selected) }}</span>
+          <h3>{{ selected.title || 'PlayVille Conditions of Entry' }}</h3>
+        </div>
+        <a class="button tertiary" *ngIf="selected.customerId" [routerLink]="['/admin/customers', selected.customerId]">Open customer</a>
+      </header>
+      <dl>
+        <div><dt>Customer / guardian</dt><dd>{{ selected.customerName || '-' }}</dd></div>
+        <div><dt>Phone</dt><dd>{{ selected.phone || '-' }}</dd></div>
+        <div><dt>Email</dt><dd>{{ selected.email || '-' }}</dd></div>
+        <div><dt>Children</dt><dd>{{ selected.childrenSummary || '-' }}</dd></div>
+        <div><dt>Signed by</dt><dd>{{ selected.signerName || '-' }}</dd></div>
+        <div><dt>Relationship</dt><dd>{{ relationshipLabel(selected.signerRelationship) }}</dd></div>
+        <div><dt>Accepted at</dt><dd>{{ selected.acceptedAt | date:'medium' }}</dd></div>
+        <div><dt>Template version</dt><dd>{{ selected.version || '-' }}</dd></div>
+        <div><dt>Status</dt><dd>{{ selected.status || '-' }}</dd></div>
+      </dl>
+      <section class="signature-card" *ngIf="selected.signatureDataUrl">
+        <h4>Stored tablet signature</h4>
+        <img [src]="selected.signatureDataUrl" alt="Guardian signature" />
+      </section>
+      <p class="email-note" *ngIf="!selected.signatureDataUrl && (selected.acceptanceMethod || selected.channel) === 'EMAIL_CONFIRMATION'">
+        This consent was collected by email. There is no drawn signature; the guardian accepted the published disclaimer through the secure link.
+      </p>
+    </article>
+  </div>
+</section>

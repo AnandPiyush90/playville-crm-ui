@@ -4,6 +4,12 @@ export const PHONE_PATTERN = /^\+?[1-9]\d{7,14}$/;
 
 export const optionalPhoneValidator: ValidatorFn = Validators.pattern(PHONE_PATTERN);
 
+export const optionalEmailValidator: ValidatorFn = (control: AbstractControl) => {
+  const value = (control.value ?? '').toString().trim();
+  if (!value) return null;
+  return Validators.email(control);
+};
+
 export function apiErrorMessage(error: any, fallback: string): string {
   const body = error?.error ?? error;
   const messages = [

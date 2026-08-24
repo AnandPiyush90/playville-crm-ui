@@ -1,0 +1,68 @@
+<section class="page-shell disclaimer-templates-page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Branch settings</span>
+      <h2>Disclaimer templates</h2>
+      <p class="subtitle">This is the Conditions of Entry text shown on tablet signing and on the email consent page. Publish a version to activate it for the current branch.</p>
+    </div>
+    <nav class="settings-nav">
+      <a routerLink="/admin/disclaimer-dashboard">Records</a>
+      <a class="active" routerLink="/admin/disclaimer-templates">Disclaimer templates</a>
+    </nav>
+  </header>
+
+  <app-loading-spinner *ngIf="loading" label="Loading disclaimer templates..."></app-loading-spinner>
+  <p class="error-banner" *ngIf="error">{{ error }}</p>
+
+  <div class="layout" *ngIf="!loading">
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <h3>Saved versions</h3>
+          <p>Drafts can be edited. Published versions are locked; copy one to make a new draft.</p>
+        </div>
+      </div>
+      <p class="empty" *ngIf="!templates.length">No templates yet. Load the PlayVille sample on the right, then publish it.</p>
+      <article class="template-row" *ngFor="let template of templates">
+        <div>
+          <strong>{{ template.title }}</strong>
+          <small>{{ template.templateCode }} · v{{ template.version }} · {{ template.status }}</small>
+        </div>
+        <div class="row-actions">
+          <button class="button tertiary" type="button" *ngIf="template.status === 'DRAFT'" (click)="edit(template)" [disabled]="saving">Edit</button>
+          <button class="button secondary" type="button" *ngIf="template.status === 'DRAFT'" (click)="publish(template)" [disabled]="saving">Publish and activate</button>
+          <button class="button tertiary" type="button" *ngIf="template.status === 'PUBLISHED'" (click)="activate(template)" [disabled]="saving">Activate</button>
+          <button class="button tertiary" type="button" *ngIf="template.status === 'PUBLISHED'" (click)="copy(template)" [disabled]="saving">New draft</button>
+        </div>
+      </article>
+    </section>
+
+    <form class="panel editor" [formGroup]="form">
+      <div class="section-heading">
+        <div>
+          <h3>{{ editingId ? 'Edit draft' : 'Create or update template' }}</h3>
+          <p>Use the PlayVille Conditions of Entry sample, then change any branch-specific wording before publishing.</p>
+        </div>
+        <button class="button tertiary" type="button" (click)="loadSample(true)" [disabled]="saving">Load PlayVille sample</button>
+      </div>
+      <div class="form-grid">
+        <label>Template code<input formControlName="templateCode" /></label>
+        <label>Version<input formControlName="version" /></label>
+        <label class="wide">Title<input formControlName="title" /></label>
+        <label class="wide">Disclaimer text (HTML)
+          <textarea formControlName="contentHtml" rows="16"></textarea>
+        </label>
+      </div>
+      <div class="editor-actions">
+        <button class="button tertiary" type="button" (click)="resetEditor()" [disabled]="saving">Clear editor</button>
+        <button class="button secondary" type="button" (click)="save(false)" [disabled]="saving">{{ saving ? 'Saving…' : (editingId ? 'Update draft' : 'Save draft') }}</button>
+        <button class="button primary" type="button" (click)="save(true)" [disabled]="saving">Publish and activate</button>
+      </div>
+      <section class="preview">
+        <h3>Signing preview</h3>
+        <p>Guardians see this on the tablet dialog and on the public email link.</p>
+        <article class="preview-body" [innerHTML]="preview"></article>
+      </section>
+    </form>
+  </div>
+</section>

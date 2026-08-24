@@ -65,10 +65,15 @@ export class StaffComponent implements OnInit {
   create() {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.cdr.detectChanges();
       return;
     }
     this.loading = true;
-    this.api.createStaff(this.form.getRawValue() as CreateStaffRequest).pipe(finalize(() => (this.loading = false))).subscribe({
+    this.cdr.detectChanges();
+    this.api.createStaff(this.form.getRawValue() as CreateStaffRequest).pipe(finalize(() => {
+      this.loading = false;
+      this.cdr.detectChanges();
+    })).subscribe({
       next: () => {
         this.toast.success('Staff created');
         this.form.reset({ role: 'staff' });
@@ -88,7 +93,10 @@ export class StaffComponent implements OnInit {
         this.toast.success('Staff deactivated');
         this.load();
       },
-      error: (err) => this.toast.error(err?.message || 'Unable to deactivate staff'),
+      error: (err) => {
+        this.toast.error(err?.message || 'Unable to deactivate staff');
+        this.cdr.detectChanges();
+      },
     });
   }
 }
