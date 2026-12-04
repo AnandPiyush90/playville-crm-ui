@@ -133,7 +133,7 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let row of activeCheckins">
+        <tr *ngFor="let row of pagedActiveCheckins()">
           <ng-container *ngIf="getCheckinId(row) as id">
             <td>
               <strong>{{ row.parentName || ('Customer #' + row.customerId) }}</strong>
@@ -157,6 +157,12 @@
         </tr>
       </tbody>
     </table>
+
+    <div class="pager" *ngIf="activeCheckins.length > activePageSize">
+      <button class="button tertiary" type="button" (click)="activePage = activePage - 1" [disabled]="activePage === 0 || activeLoading">Previous</button>
+      <span>Page {{ activePage + 1 }} of {{ activePageCount }}</span>
+      <button class="button tertiary" type="button" (click)="activePage = activePage + 1" [disabled]="activePage >= activePageCount - 1 || activeLoading">Next</button>
+    </div>
   </section>
 
   <ng-template #trialConversion let-checkinId="checkinId">

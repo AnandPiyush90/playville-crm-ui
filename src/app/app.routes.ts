@@ -32,15 +32,18 @@ import { EmailDeliveriesComponent } from './admin/email-deliveries/email-deliver
 import { DisclaimerTemplatesComponent } from './admin/disclaimer-templates/disclaimer-templates.component';
 import { DisclaimerDashboardComponent } from './admin/disclaimer-dashboard/disclaimer-dashboard.component';
 import { PublicDisclaimerComponent } from './public/public-disclaimer.component';
+import { authGuard } from './auth.guard';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
   { path: 'login', component: LoginComponent },
+  { path: 'reset-password', loadComponent: () => import('./reset-password/reset-password.component').then((m) => m.ResetPasswordComponent) },
   { path: 'public/disclaimer/:token', component: PublicDisclaimerComponent },
-  { path: 'dashboard', component: DashboardComponent },
+  { path: 'dashboard', component: DashboardComponent, canActivate: [authGuard] },
   {
     path: 'admin',
     component: AdminComponent,
+    canActivate: [authGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'customers' },
       { path: 'customers', component: CustomersListComponent },

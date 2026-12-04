@@ -21,6 +21,7 @@ export class CustomersListComponent implements OnInit {
   page = 0;
   size = 20;
   search = '';
+  totalPages = 1;
   disclaimerFilter: 'ALL' | 'SIGNED' | 'NOT_SIGNED' = 'ALL';
   loading = false;
   error = '';
@@ -91,6 +92,19 @@ export class CustomersListComponent implements OnInit {
     if (this.disclaimerFilter === 'NOT_SIGNED') return this.customers.filter(customer => !customer.disclaimerAccepted);
     return this.customers;
   }
+
+  pagedCustomers(): CustomerSummaryDto[] {
+    const rows = this.visibleCustomers();
+    const start = this.page * this.size;
+    return rows.slice(start, start + this.size);
+  }
+
+  get pageCount(): number {
+    return Math.max(1, Math.ceil(this.visibleCustomers().length / this.size));
+  }
+
+  previousPage() { if (this.page > 0) { this.page -= 1; this.cdr.detectChanges(); } }
+  nextPage() { if (this.page < this.pageCount - 1) { this.page += 1; this.cdr.detectChanges(); } }
 
   view(id: number) {
     this.router.navigate(['/admin/customers', id]);

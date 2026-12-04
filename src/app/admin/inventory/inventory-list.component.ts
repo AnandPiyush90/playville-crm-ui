@@ -38,6 +38,13 @@ export class InventoryListComponent implements OnInit {
   categoryForm = { id: 0, categoryCode: '', categoryName: '', parentId: null as number | null, displayOrder: 0 };
   receipts: StockReceiptResponse[] = [];
   transfers: TransferResponse[] = [];
+  pageSize = 10;
+  stockPage = 0;
+  categoryPage = 0;
+  productPage = 0;
+  supplierPage = 0;
+  receiptPage = 0;
+  transferPage = 0;
   receiptForm = { supplierId: null as number | null, supplierInvoiceReference: '', skuId: null as number | null, quantity: 1, unitCost: null as number | null, batchNumber: '', expiresOn: '', notes: '' };
   adjustmentForm = { skuId: null as number | null, movementType: 'ADJUSTMENT_IN', quantity: 1, batchId: null as number | null, reasonCode: '', notes: '' };
   transferForm = { id: 0, destinationBranchId: null as number | null, skuId: null as number | null, batchId: null as number | null, quantity: 1, notes: '' };
@@ -69,6 +76,22 @@ export class InventoryListComponent implements OnInit {
         this.cdr.detectChanges();
       },
     });
+  }
+
+  pagedStockRows(): StockRow[] { return this.pagedSlice(this.rows, this.stockPage, this.pageSize); }
+  pagedCategories(): CategoryResponse[] { return this.pagedSlice(this.categories, this.categoryPage, this.pageSize); }
+  pagedProducts(): ProductResponse[] { return this.pagedSlice(this.products, this.productPage, this.pageSize); }
+  pagedSuppliers(): SupplierResponse[] { return this.pagedSlice(this.suppliers, this.supplierPage, this.pageSize); }
+  pagedReceipts(): StockReceiptResponse[] { return this.pagedSlice(this.receipts, this.receiptPage, this.pageSize); }
+  pagedTransfers(): TransferResponse[] { return this.pagedSlice(this.transfers, this.transferPage, this.pageSize); }
+
+  pageCountFor(items: unknown[]): number { return Math.max(1, Math.ceil(items.length / this.pageSize)); }
+
+  private pagedSlice<T>(items: T[], page: number, size: number): T[] {
+    if (!items.length) return [];
+    const safePage = Math.max(0, page);
+    const start = safePage * size;
+    return items.slice(start, start + size);
   }
 
   openSection(value: 'products' | 'stock' | 'suppliers' | 'receipts' | 'transfers') { this.section = value; this.showSuppliers = value === 'suppliers'; this.error = ''; this.notice = ''; if (value === 'products') this.loadProducts(); else if (value === 'stock') { this.loadInventorySkus(); this.load(); } else if (value === 'suppliers') this.loadSuppliers(); else if (value === 'receipts') { this.loadInventorySkus(); this.loadSuppliers(); this.loadReceipts(); } else { this.loadInventorySkus(); this.loadTransfers(); } }

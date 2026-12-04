@@ -34,6 +34,8 @@ export class CheckinComponent implements OnInit, OnDestroy {
   visitType: 'PAID_PACKAGE' | 'COMPLIMENTARY_TRIAL' = 'PAID_PACKAGE';
   checkinIdToCheckout?: number;
   activeCheckins: CheckinResponse[] = [];
+  activePage = 0;
+  activePageSize = 10;
   checkoutExtraCharges: Record<number, number | null> = {};
   checkoutNotes: Record<number, string> = {};
   checkoutPreviews: Record<number, CheckoutPreview | undefined> = {};
@@ -99,6 +101,15 @@ export class CheckinComponent implements OnInit, OnDestroy {
     this.qpSub?.unsubscribe();
   }
 
+  get activePageCount(): number {
+    return Math.max(1, Math.ceil(this.activeCheckins.length / this.activePageSize));
+  }
+
+  pagedActiveCheckins(): CheckinResponse[] {
+    const start = this.activePage * this.activePageSize;
+    return this.activeCheckins.slice(start, start + this.activePageSize);
+  }
+
   loadActiveCheckins() {
     this.loadSaleSkus();
     this.activeLoading = true;
@@ -109,6 +120,7 @@ export class CheckinComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (rows) => {
           this.activeCheckins = this.mergeActiveRows(Array.isArray(rows) ? rows : [], this.readCachedActiveCheckins());
+          this.activePage = Math.min(this.activePage, Math.max(0, this.activePageCount - 1));
           this.writeCachedActiveCheckins(this.activeCheckins);
           this.syncLoadedCustomerCheckoutState();
           this.initCheckoutForms();
@@ -118,6 +130,7 @@ export class CheckinComponent implements OnInit, OnDestroy {
         },
         error: (err: any) => {
           this.activeCheckins = this.readCachedActiveCheckins();
+          this.activePage = Math.min(this.activePage, Math.max(0, this.activePageCount - 1));
           this.syncLoadedCustomerCheckoutState();
           this.initCheckoutForms();
           this.activeLoading = false;

@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { AppTheme, ThemeService } from '../theme.service';
 import { AuthService } from '../auth.service';
 
@@ -16,6 +16,7 @@ import { AuthService } from '../auth.service';
           <strong>PlayVille</strong>
           <small>Admin CRM</small>
         </span>
+        <button class="logout-button" type="button" (click)="logout()">Logout</button>
       </header>
       <nav class="nav-list" aria-label="Admin navigation">
         <section class="nav-group">
@@ -114,6 +115,21 @@ import { AuthService } from '../auth.service';
         display: flex;
         gap: 0.75rem;
         align-items: center;
+        flex-wrap: wrap;
+      }
+      .logout-button {
+        margin-left: auto;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--text-muted);
+        border-radius: 999px;
+        padding: 0.35rem 0.7rem;
+        cursor: pointer;
+        font-weight: 700;
+      }
+      .logout-button:hover {
+        background: var(--surface-hover);
+        color: var(--text);
       }
       .brand-mark {
         width: 2.5rem;
@@ -216,7 +232,7 @@ export class SidebarComponent {
   isAdmin = false;
   canConfigure = false;
 
-  constructor(private themeService: ThemeService, private auth: AuthService, private cdr: ChangeDetectorRef) {
+  constructor(private themeService: ThemeService, private auth: AuthService, private cdr: ChangeDetectorRef, private router: Router) {
     this.themeService.theme$.subscribe((theme) => {
       this.theme = theme;
       this.cdr.markForCheck();
@@ -227,5 +243,15 @@ export class SidebarComponent {
 
   setTheme(theme: AppTheme) {
     this.themeService.setTheme(theme);
+  }
+
+  logout() {
+    const confirmed = window.confirm('Are you sure you want to log out?');
+    if (!confirmed) {
+      return;
+    }
+
+    this.auth.logout();
+    this.router.navigateByUrl('/login');
   }
 }

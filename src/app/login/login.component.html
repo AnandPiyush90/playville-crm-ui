@@ -31,7 +31,32 @@
       <button type="submit" [disabled]="loading || form.invalid">
         {{ loading ? 'Signing in...' : 'Sign in' }}
       </button>
+
+      <button type="button" class="link-button" (click)="toggleForgotPassword()" [disabled]="loading">
+        {{ forgotPasswordMode ? 'Back to sign in' : 'Forgot password?' }}
+      </button>
     </form>
+
+    <div *ngIf="forgotPasswordMode" class="forgot-password-panel" [formGroup]="form">
+      <div class="field-group">
+        <span>Registered email</span>
+        <input type="email" formControlName="forgotPasswordEmail" placeholder="name@example.com" autocomplete="email" />
+      </div>
+      <div class="field-error" *ngIf="form.controls['forgotPasswordEmail'].invalid && form.controls['forgotPasswordEmail'].touched">
+        <span>Enter a valid email address.</span>
+      </div>
+
+      <button type="button" class="secondary-button" (click)="submitForgotPassword()" [disabled]="forgotPasswordLoading">
+        {{ forgotPasswordLoading ? 'Sending...' : 'Send reset link' }}
+      </button>
+
+      <div class="form-message error" *ngIf="forgotPasswordError" role="alert" aria-live="assertive">
+        {{ forgotPasswordError }}
+      </div>
+      <div class="form-message success" *ngIf="forgotPasswordSuccess" role="status" aria-live="polite">
+        Password reset instructions have been sent to your registered email address.
+      </div>
+    </div>
 
     <footer class="login-footer">
       <p>Need help? Contact your Playville CRM administrator.</p>

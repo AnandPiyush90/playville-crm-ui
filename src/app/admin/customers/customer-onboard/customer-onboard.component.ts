@@ -5,7 +5,7 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { BranchDisclaimerConfig, CustomerOnboardingRequest, CustomerService, CreateKidRequest, DisclaimerView, VisitPurpose } from '../../../customer.service';
 import { Router, RouterModule } from '@angular/router';
 import { ToastService } from '../../../toast/toast.service';
-import { forkJoin } from 'rxjs';
+import { forkJoin, Subscription } from 'rxjs';
 import { apiErrorMessage, controlError, optionalEmailValidator, optionalPhoneValidator } from '../../../shared/form-validation';
 import { NativeToggleDirective } from '../../../shared/native-toggle.directive';
 
@@ -40,7 +40,7 @@ export class CustomerOnboardComponent implements OnDestroy {
   ];
   private drawing = false;
   private signatureDrawn = false;
-  private pollTimer?: ReturnType<typeof setInterval>;
+  private disclaimerStatusSubscription?: Subscription;
 
   constructor(private fb: FormBuilder, private svc: CustomerService, private router: Router, private toast: ToastService, private sanitizer: DomSanitizer) {
     this.form = this.fb.group({
@@ -66,7 +66,7 @@ export class CustomerOnboardComponent implements OnDestroy {
     });
   }
 
-  ngOnDestroy() { if (this.pollTimer) clearInterval(this.pollTimer); }
+  ngOnDestroy() { this.disclaimerStatusSubscription?.unsubscribe(); }
   onAcceptedTermsChange() {}
 
   get kids(): FormArray<FormGroup> {
@@ -214,20 +214,39 @@ export class CustomerOnboardComponent implements OnDestroy {
   }
   private openTablet(draftId: number) {
     this.svc.requestTabletSignature(draftId).subscribe({
-      next: request => this.svc.getTabletDisclaimer(request.id).subscribe({
-        next: view => {
-          this.disclaimerRequest = view;
-          this.disclaimerHtml = this.sanitizer.bypassSecurityTrustHtml(view.contentHtml || '');
-          this.disclaimerBusy = false;
-          requestAnimationFrame(() => this.clearSignature());
-        },
-        error: err => this.disclaimerFailure(err, 'Unable to load the disclaimer.'),
-      }),
+      next: request => {
+        this.disclaimerRequest = request;
+        this.disclaimerHtml = this.sanitizer.bypassSecurityTrustHtml(request.contentHtml || '');
+        this.disclaimerBusy = false;
+        requestAnimationFrame(() => this.clearSignature());
+      },
       error: err => this.disclaimerFailure(err, 'Unable to start tablet signing.'),
     });
   }
-  private sendEmail(draftId: number) { this.svc.requestDisclaimerEmail(draftId).subscribe({ next: () => { this.disclaimerBusy = false; this.emailSent = true; this.toast.success('Consent email sent. Waiting for the guardian to accept.'); this.pollTimer = setInterval(() => this.checkEmailConsent(), 4000); }, error: err => this.disclaimerFailure(err, 'Unable to send the disclaimer email.') }); }
-  checkEmailConsent() { if (!this.disclaimerDraftId) return; this.svc.getDisclaimerDraft(this.disclaimerDraftId).subscribe({ next: draft => { if (draft.status === 'SIGNED' && draft.acceptanceId) { this.disclaimerAcceptanceId = draft.acceptanceId; this.emailSent = false; if (this.pollTimer) clearInterval(this.pollTimer); this.toast.success('Email consent received.'); } } }); }
+  private sendEmail(draftId: number) {
+    this.svc.requestDisclaimerEmail(draftId).subscribe({
+      next: () => {
+        this.disclaimerBusy = false;
+        this.emailSent = true;
+        this.toast.success('Consent email sent. Waiting for the guardian to accept.');
+        this.disclaimerStatusSubscription?.unsubscribe();
+        this.disclaimerStatusSubscription = this.svc.watchDisclaimerStatus(draftId).subscribe({
+          next: status => this.applyEmailConsent(status),
+          error: () => this.toast.error('Live consent updates are unavailable. Use Check consent status to refresh manually.'),
+        });
+      },
+      error: err => this.disclaimerFailure(err, 'Unable to send the disclaimer email.'),
+    });
+  }
+  checkEmailConsent() { if (!this.disclaimerDraftId) return; this.svc.getDisclaimerDraft(this.disclaimerDraftId).subscribe({ next: draft => this.applyEmailConsent(draft) }); }
+  private applyEmailConsent(draft: DisclaimerView) {
+    if (draft.status === 'SIGNED' && draft.acceptanceId) {
+      this.disclaimerAcceptanceId = draft.acceptanceId;
+      this.emailSent = false;
+      this.disclaimerStatusSubscription?.unsubscribe();
+      this.toast.success('Email consent received.');
+    }
+  }
   signatureStart(event: PointerEvent) { const canvas = this.signatureCanvas?.nativeElement; if (!canvas) return; this.drawing = true; canvas.setPointerCapture(event.pointerId); const p = this.point(event, canvas); const context = canvas.getContext('2d')!; context.beginPath(); context.moveTo(p.x, p.y); }
   signatureMove(event: PointerEvent) { const canvas = this.signatureCanvas?.nativeElement; if (!canvas || !this.drawing) return; const p = this.point(event, canvas); const context = canvas.getContext('2d')!; context.lineWidth = 2.5; context.lineCap = 'round'; context.strokeStyle = '#17233c'; context.lineTo(p.x, p.y); context.stroke(); this.signatureDrawn = true; }
   signatureEnd() { this.drawing = false; }

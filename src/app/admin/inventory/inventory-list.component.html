@@ -20,7 +20,12 @@
         <div class="header-actions"><button class="button primary" type="button" (click)="saveCategory()" [disabled]="saving">{{ categoryForm.id ? 'Update category' : 'Create category' }}</button><button *ngIf="categoryForm.id" class="button secondary" type="button" (click)="resetCategory()">Cancel</button></div>
       </div>
       <div class="empty-guidance" *ngIf="!categories.length">No categories exist yet. Create the first category above; it will immediately appear in the product form.</div>
-      <div class="table-wrap" *ngIf="categories.length"><table class="data-table category-table"><thead><tr><th>Code</th><th>Name</th><th>Order</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr *ngFor="let category of categories"><td>{{ category.categoryCode }}</td><td><strong>{{ category.categoryName }}</strong></td><td>{{ category.displayOrder || 0 }}</td><td><span class="state" [class.alert]="!category.active">{{ category.active ? 'Active' : 'Inactive' }}</span></td><td><button class="button secondary" type="button" (click)="editCategory(category)">Edit</button> <button class="button tertiary" type="button" (click)="toggleCategory(category)">{{ category.active ? 'Deactivate' : 'Reactivate' }}</button></td></tr></tbody></table></div>
+      <div class="table-wrap" *ngIf="categories.length"><table class="data-table category-table"><thead><tr><th>Code</th><th>Name</th><th>Order</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr *ngFor="let category of pagedCategories()"><td>{{ category.categoryCode }}</td><td><strong>{{ category.categoryName }}</strong></td><td>{{ category.displayOrder || 0 }}</td><td><span class="state" [class.alert]="!category.active">{{ category.active ? 'Active' : 'Inactive' }}</span></td><td><button class="button secondary" type="button" (click)="editCategory(category)">Edit</button> <button class="button tertiary" type="button" (click)="toggleCategory(category)">{{ category.active ? 'Deactivate' : 'Reactivate' }}</button></td></tr></tbody></table></div>
+      <div class="pager" *ngIf="categories.length > pageSize">
+        <button class="button tertiary" type="button" (click)="categoryPage = categoryPage - 1" [disabled]="categoryPage === 0">Previous</button>
+        <span>Page {{ categoryPage + 1 }} of {{ pageCountFor(categories) }}</span>
+        <button class="button tertiary" type="button" (click)="categoryPage = categoryPage + 1" [disabled]="categoryPage >= pageCountFor(categories) - 1">Next</button>
+      </div>
     </section>
     <div class="section-heading"><div><h3>{{ productForm.id ? 'Edit product' : 'New visit-sale product' }}</h3><p class="subtitle">Create snacks, beverages and merchandise once, then make each SKU available for this branch.</p></div></div>
     <div class="filters product-fields">
@@ -55,12 +60,22 @@
 
     <div class="filters"><label>Search products<input type="search" [(ngModel)]="productSearch" (keyup.enter)="loadProducts()" /></label><button class="button secondary" type="button" (click)="loadProducts()">Search</button></div>
     <app-loading-spinner *ngIf="loading" label="Loading products..."></app-loading-spinner>
-    <div class="table-wrap" *ngIf="products.length"><table class="data-table"><thead><tr><th>Product</th><th>Category</th><th>SKUs</th><th>Checkout readiness</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr *ngFor="let product of products"><td><strong>{{ product.productName }}</strong><small>{{ product.productCode }}</small></td><td>{{ product.categoryName }}</td><td><div *ngFor="let sku of product.skus"><strong>{{ sku.skuCode }}</strong> · {{ sku.salePrice | currency:'INR' }} · {{ sku.availableQuantity || 0 }} available</div></td><td>{{ product.trackInventory ? 'Requires positive branch stock' : 'Not stock tracked' }}</td><td><span class="state" [class.alert]="!product.active">{{ product.active ? 'Active' : 'Inactive' }}</span></td><td><button class="button secondary" type="button" (click)="editProduct(product)">Edit</button> <button class="button tertiary" type="button" (click)="toggleProduct(product)">{{ product.active ? 'Deactivate' : 'Reactivate' }}</button></td></tr></tbody></table></div>
+    <div class="table-wrap" *ngIf="products.length"><table class="data-table"><thead><tr><th>Product</th><th>Category</th><th>SKUs</th><th>Checkout readiness</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr *ngFor="let product of pagedProducts()"><td><strong>{{ product.productName }}</strong><small>{{ product.productCode }}</small></td><td>{{ product.categoryName }}</td><td><div *ngFor="let sku of product.skus"><strong>{{ sku.skuCode }}</strong> · {{ sku.salePrice | currency:'INR' }} · {{ sku.availableQuantity || 0 }} available</div></td><td>{{ product.trackInventory ? 'Requires positive branch stock' : 'Not stock tracked' }}</td><td><span class="state" [class.alert]="!product.active">{{ product.active ? 'Active' : 'Inactive' }}</span></td><td><button class="button secondary" type="button" (click)="editProduct(product)">Edit</button> <button class="button tertiary" type="button" (click)="toggleProduct(product)">{{ product.active ? 'Deactivate' : 'Reactivate' }}</button></td></tr></tbody></table></div>
+    <div class="pager" *ngIf="products.length > pageSize">
+      <button class="button tertiary" type="button" (click)="productPage = productPage - 1" [disabled]="productPage === 0">Previous</button>
+      <span>Page {{ productPage + 1 }} of {{ pageCountFor(products) }}</span>
+      <button class="button tertiary" type="button" (click)="productPage = productPage + 1" [disabled]="productPage >= pageCountFor(products) - 1">Next</button>
+    </div>
   </section>
   <section class="panel supplier-panel" *ngIf="showSuppliers">
     <h3>{{ supplierForm.id ? 'Edit supplier' : 'New supplier' }}</h3>
     <div class="filters"><label>Name<input [(ngModel)]="supplierForm.supplierName" /></label><label>Phone<input [(ngModel)]="supplierForm.phone" /></label><label>Email<input type="email" [(ngModel)]="supplierForm.email" /></label><label>Tax number<input [(ngModel)]="supplierForm.taxNumber" /></label><div class="header-actions"><button class="button primary" (click)="saveSupplier()" [disabled]="saving">Save</button><button class="button secondary" *ngIf="supplierForm.id" (click)="resetSupplier()">Cancel</button></div></div>
-    <div class="table-wrap" *ngIf="suppliers.length"><table class="data-table"><thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr *ngFor="let supplier of suppliers"><td>{{ supplier.supplierName }}</td><td>{{ supplier.phone || '-' }}</td><td>{{ supplier.email || '-' }}</td><td>{{ supplier.active ? 'Active' : 'Inactive' }}</td><td><button class="button secondary" (click)="editSupplier(supplier)">Edit</button> <button class="button tertiary" (click)="toggleSupplier(supplier)">{{ supplier.active ? 'Deactivate' : 'Reactivate' }}</button></td></tr></tbody></table></div>
+    <div class="table-wrap" *ngIf="suppliers.length"><table class="data-table"><thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr *ngFor="let supplier of pagedSuppliers()"><td>{{ supplier.supplierName }}</td><td>{{ supplier.phone || '-' }}</td><td>{{ supplier.email || '-' }}</td><td>{{ supplier.active ? 'Active' : 'Inactive' }}</td><td><button class="button secondary" (click)="editSupplier(supplier)">Edit</button> <button class="button tertiary" (click)="toggleSupplier(supplier)">{{ supplier.active ? 'Deactivate' : 'Reactivate' }}</button></td></tr></tbody></table></div>
+    <div class="pager" *ngIf="suppliers.length > pageSize">
+      <button class="button tertiary" type="button" (click)="supplierPage = supplierPage - 1" [disabled]="supplierPage === 0">Previous</button>
+      <span>Page {{ supplierPage + 1 }} of {{ pageCountFor(suppliers) }}</span>
+      <button class="button tertiary" type="button" (click)="supplierPage = supplierPage + 1" [disabled]="supplierPage >= pageCountFor(suppliers) - 1">Next</button>
+    </div>
   </section>
 
   <section class="panel" *ngIf="section === 'stock'">
@@ -105,7 +120,7 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let row of rows">
+        <tr *ngFor="let row of pagedStockRows()">
           <td><strong>{{ row.skuCode || ('#' + row.skuId) }}</strong></td>
           <td>{{ row.productName || '-' }}<small *ngIf="row.variantLabel">{{ row.variantLabel }}</small></td>
           <td>{{ row.categoryName || '-' }}</td>
@@ -118,16 +133,31 @@
         </tr>
       </tbody>
     </table>
+  </div>
+  <div class="pager" *ngIf="rows.length > pageSize">
+    <button class="button tertiary" type="button" (click)="stockPage = stockPage - 1" [disabled]="stockPage === 0">Previous</button>
+    <span>Page {{ stockPage + 1 }} of {{ pageCountFor(rows) }}</span>
+    <button class="button tertiary" type="button" (click)="stockPage = stockPage + 1" [disabled]="stockPage >= pageCountFor(rows) - 1">Next</button>
   </div></ng-container>
 
   <section class="panel supplier-panel" *ngIf="section === 'receipts'">
     <h3>Receive stock</h3><div class="filters"><label>Supplier<select [(ngModel)]="receiptForm.supplierId"><option [ngValue]="null">No supplier</option><option *ngFor="let supplier of suppliers" [ngValue]="supplier.id">{{ supplier.supplierName }}</option></select></label><label>Invoice reference<input [(ngModel)]="receiptForm.supplierInvoiceReference" /></label><label>SKU *<select [(ngModel)]="receiptForm.skuId"><option [ngValue]="null">Select product / SKU</option><option *ngFor="let sku of inventorySkus" [ngValue]="sku.id">{{ sku.label }} · {{ sku.available }} available</option></select></label><label>Quantity<input type="number" min="0.001" step="0.001" [(ngModel)]="receiptForm.quantity" /></label><label>Unit cost<input type="number" min="0" step="0.01" [(ngModel)]="receiptForm.unitCost" /></label><label>Batch number<input [(ngModel)]="receiptForm.batchNumber" /></label><label>Expiry<input type="date" [(ngModel)]="receiptForm.expiresOn" /></label><label>Notes<input [(ngModel)]="receiptForm.notes" /></label><button class="button primary" (click)="saveReceipt()" [disabled]="saving">Record receipt</button></div>
-    <app-loading-spinner *ngIf="loading" label="Loading receipts..."></app-loading-spinner><div class="table-wrap" *ngIf="receipts.length"><table class="data-table"><thead><tr><th>ID</th><th>Received</th><th>Supplier</th><th>Invoice</th><th>Batches</th><th>Notes</th></tr></thead><tbody><tr *ngFor="let receipt of receipts"><td>#{{ receipt.id }}</td><td>{{ receipt.receivedAt | date:'medium' }}</td><td>{{ receipt.supplierName || '-' }}</td><td>{{ receipt.supplierInvoiceReference || '-' }}</td><td>{{ receipt.batchIds.join(', ') || '-' }}</td><td>{{ receipt.notes || '-' }}</td></tr></tbody></table></div>
+    <app-loading-spinner *ngIf="loading" label="Loading receipts..."></app-loading-spinner><div class="table-wrap" *ngIf="receipts.length"><table class="data-table"><thead><tr><th>ID</th><th>Received</th><th>Supplier</th><th>Invoice</th><th>Batches</th><th>Notes</th></tr></thead><tbody><tr *ngFor="let receipt of pagedReceipts()"><td>#{{ receipt.id }}</td><td>{{ receipt.receivedAt | date:'medium' }}</td><td>{{ receipt.supplierName || '-' }}</td><td>{{ receipt.supplierInvoiceReference || '-' }}</td><td>{{ receipt.batchIds.join(', ') || '-' }}</td><td>{{ receipt.notes || '-' }}</td></tr></tbody></table></div>
+    <div class="pager" *ngIf="receipts.length > pageSize">
+      <button class="button tertiary" type="button" (click)="receiptPage = receiptPage - 1" [disabled]="receiptPage === 0">Previous</button>
+      <span>Page {{ receiptPage + 1 }} of {{ pageCountFor(receipts) }}</span>
+      <button class="button tertiary" type="button" (click)="receiptPage = receiptPage + 1" [disabled]="receiptPage >= pageCountFor(receipts) - 1">Next</button>
+    </div>
   </section>
 
   <section class="panel supplier-panel" *ngIf="section === 'transfers'">
     <h3>{{ transferForm.id ? 'Edit transfer draft' : 'New transfer draft' }}</h3><div class="filters"><label>Destination branch ID<input type="number" min="1" [(ngModel)]="transferForm.destinationBranchId" /></label><label>SKU *<select [(ngModel)]="transferForm.skuId"><option [ngValue]="null">Select product / SKU</option><option *ngFor="let sku of inventorySkus" [ngValue]="sku.id">{{ sku.label }} · {{ sku.available }} available</option></select></label><label>Batch ID (if required)<input type="number" min="1" [(ngModel)]="transferForm.batchId" /></label><label>Quantity<input type="number" min="0.001" step="0.001" [(ngModel)]="transferForm.quantity" /></label><label>Notes<input [(ngModel)]="transferForm.notes" /></label><div class="header-actions"><button class="button primary" (click)="saveTransfer()" [disabled]="saving">Save draft</button><button class="button secondary" *ngIf="transferForm.id" (click)="resetTransfer()">Cancel</button></div></div>
     <label>Status filter<select [(ngModel)]="transferStatus" (change)="loadTransfers()"><option value="">All</option><option>DRAFT</option><option>DISPATCHED</option><option>RECEIVED</option></select></label>
-    <app-loading-spinner *ngIf="loading" label="Loading transfers..."></app-loading-spinner><div class="table-wrap" *ngIf="transfers.length"><table class="data-table"><thead><tr><th>Transfer</th><th>Source</th><th>Destination</th><th>Status</th><th>Items</th><th>Actions</th></tr></thead><tbody><tr *ngFor="let transfer of transfers"><td>{{ transfer.transferNumber }}</td><td>#{{ transfer.sourceBranchId }}</td><td>#{{ transfer.destinationBranchId }}</td><td>{{ transfer.status }}</td><td>{{ transfer.items?.length || 0 }}</td><td><ng-container *ngIf="transfer.status === 'DRAFT'"><button class="button secondary" (click)="editTransfer(transfer)">Edit</button> <button class="button primary" (click)="dispatchTransfer(transfer)">Dispatch</button> <button class="button tertiary" (click)="deleteTransfer(transfer)">Delete</button></ng-container><button class="button primary" *ngIf="transfer.status === 'DISPATCHED'" (click)="receiveTransfer(transfer)">Receive all</button></td></tr></tbody></table></div>
+    <app-loading-spinner *ngIf="loading" label="Loading transfers..."></app-loading-spinner><div class="table-wrap" *ngIf="transfers.length"><table class="data-table"><thead><tr><th>Transfer</th><th>Source</th><th>Destination</th><th>Status</th><th>Items</th><th>Actions</th></tr></thead><tbody><tr *ngFor="let transfer of pagedTransfers()"><td>{{ transfer.transferNumber }}</td><td>#{{ transfer.sourceBranchId }}</td><td>#{{ transfer.destinationBranchId }}</td><td>{{ transfer.status }}</td><td>{{ transfer.items?.length || 0 }}</td><td><ng-container *ngIf="transfer.status === 'DRAFT'"><button class="button secondary" (click)="editTransfer(transfer)">Edit</button> <button class="button primary" (click)="dispatchTransfer(transfer)">Dispatch</button> <button class="button tertiary" (click)="deleteTransfer(transfer)">Delete</button></ng-container><button class="button primary" *ngIf="transfer.status === 'DISPATCHED'" (click)="receiveTransfer(transfer)">Receive all</button></td></tr></tbody></table></div>
+    <div class="pager" *ngIf="transfers.length > pageSize">
+      <button class="button tertiary" type="button" (click)="transferPage = transferPage - 1" [disabled]="transferPage === 0">Previous</button>
+      <span>Page {{ transferPage + 1 }} of {{ pageCountFor(transfers) }}</span>
+      <button class="button tertiary" type="button" (click)="transferPage = transferPage + 1" [disabled]="transferPage >= pageCountFor(transfers) - 1">Next</button>
+    </div>
   </section>
 </section>

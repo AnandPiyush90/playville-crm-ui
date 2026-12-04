@@ -23,6 +23,8 @@ export class PackagesComponent implements OnInit {
   error = '';
   editing?: PackageResponse;
   showAll = false;
+  page = 0;
+  pageSize = 10;
 
   form = this.fb.group({
     packageName: ['', Validators.required],
@@ -64,6 +66,18 @@ export class PackagesComponent implements OnInit {
       },
     });
   }
+
+  pagedPackages(): PackageResponse[] {
+    const start = this.page * this.pageSize;
+    return this.packages.slice(start, start + this.pageSize);
+  }
+
+  get pageCount(): number {
+    return Math.max(1, Math.ceil(this.packages.length / this.pageSize));
+  }
+
+  previousPage() { if (this.page > 0) { this.page -= 1; this.cdr.detectChanges(); } }
+  nextPage() { if (this.page < this.pageCount - 1) { this.page += 1; this.cdr.detectChanges(); } }
 
   private asArray<T>(value: any): T[] {
     if (Array.isArray(value)) return value;

@@ -11,7 +11,7 @@
     <ng-container *ngIf="view.contentHtml">
       <label>Full name<input [(ngModel)]="signerName" /></label>
       <label>Relationship<select [(ngModel)]="signerRelationship"><option *ngFor="let option of relationships" [value]="option.value">{{ option.label }}</option></select></label>
-      <label class="accept"><input type="checkbox" [(ngModel)]="acceptedTerms" /> I have read and accept this disclaimer.</label>
+      <label class="accept" for="public-disclaimer-accept"><input id="public-disclaimer-accept" type="checkbox" [checked]="acceptedTerms" (change)="acceptedTerms = $any($event.target).checked" /> <span>I have read and accept this disclaimer.</span></label>
       <button class="button primary" type="button" (click)="submit()" [disabled]="submitting">{{ submitting ? 'Saving…' : 'Accept disclaimer' }}</button>
     </ng-container>
   </ng-container>

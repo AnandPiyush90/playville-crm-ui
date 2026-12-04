@@ -205,6 +205,12 @@ input[type='radio']:focus {
   box-shadow: 0 0 0 4px rgba(31, 140, 255, 0.18) !important;
 }
 
+label:has(> input[type='checkbox']),
+label:has(> input[type='radio']) {
+  cursor: pointer;
+  user-select: none;
+}
+
 input[type='date'],
 input[type='time'] {
   position: relative;

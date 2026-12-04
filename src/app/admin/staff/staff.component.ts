@@ -2,6 +2,7 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
+import { AuthService } from '../../auth.service';
 import { CreateStaffRequest, CrmApiService, StaffDto } from '../crm-api.service';
 import { ToastService } from '../../toast/toast.service';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
@@ -16,9 +17,13 @@ import { apiErrorMessage, controlError, optionalPhoneValidator } from '../../sha
 })
 export class StaffComponent implements OnInit {
   private fb = inject(FormBuilder);
+  private auth = inject(AuthService);
   staff: StaffDto[] = [];
   loading = false;
   error = '';
+  page = 0;
+  pageSize = 10;
+  canManageStaff = false;
   form = this.fb.group({
     fullName: ['', Validators.required],
     email: ['', Validators.email],
@@ -31,6 +36,7 @@ export class StaffComponent implements OnInit {
   constructor(private api: CrmApiService, private toast: ToastService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit() {
+    this.canManageStaff = ['admin', 'manager'].includes(this.auth.getUser()?.role?.toLowerCase() ?? '');
     this.load();
   }
 
@@ -54,6 +60,18 @@ export class StaffComponent implements OnInit {
     });
   }
 
+  pagedStaff(): StaffDto[] {
+    const start = this.page * this.pageSize;
+    return this.staff.slice(start, start + this.pageSize);
+  }
+
+  get pageCount(): number {
+    return Math.max(1, Math.ceil(this.staff.length / this.pageSize));
+  }
+
+  previousPage() { if (this.page > 0) { this.page -= 1; this.cdr.detectChanges(); } }
+  nextPage() { if (this.page < this.pageCount - 1) { this.page += 1; this.cdr.detectChanges(); } }
+
   private asArray<T>(value: any): T[] {
     if (Array.isArray(value)) return value;
     if (Array.isArray(value?.data)) return value.data;
@@ -63,6 +81,14 @@ export class StaffComponent implements OnInit {
   }
 
   create() {
+    if (!this.canManageStaff) {
+      const message = 'Only managers and admins can create staff.';
+      this.error = message;
+      this.toast.error(message);
+      this.cdr.detectChanges();
+      return;
+    }
+
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.cdr.detectChanges();
@@ -79,7 +105,11 @@ export class StaffComponent implements OnInit {
         this.form.reset({ role: 'staff' });
         this.load();
       },
-      error: (err) => this.toast.error(apiErrorMessage(err, 'Unable to create staff')),
+      error: (err) => {
+        const message = apiErrorMessage(err, 'Unable to create staff');
+        this.error = message;
+        this.toast.error(message);
+      },
     });
   }
 

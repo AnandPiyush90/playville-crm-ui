@@ -89,7 +89,7 @@
       <header><div><span>Guardian consent</span><h3 id="disclaimer-title">{{ disclaimerRequest.title }}</h3></div><button type="button" aria-label="Close" (click)="cancelDisclaimer()">×</button></header>
       <div class="disclaimer-content" [innerHTML]="disclaimerHtml"></div>
       <div class="signer-grid"><label>Signer name<input [(ngModel)]="signerName" [ngModelOptions]="{standalone:true}" /></label><label>Relationship<select [(ngModel)]="signerRelationship" [ngModelOptions]="{standalone:true}"><option *ngFor="let option of relationships" [value]="option.value">{{ option.label }}</option></select></label></div>
-      <label class="accept-row"><input type="checkbox" [(ngModel)]="acceptedTerms" [ngModelOptions]="{standalone:true}" (ngModelChange)="onAcceptedTermsChange()" /> I have read and accept this disclaimer.</label>
+      <label class="accept-row" for="tablet-disclaimer-accept"><input id="tablet-disclaimer-accept" type="checkbox" [checked]="acceptedTerms" (change)="acceptedTerms = $any($event.target).checked" /> <span>I have read and accept this disclaimer.</span></label>
       <div class="signature-heading"><strong>Draw signature</strong><button type="button" (click)="clearSignature()">Clear</button></div>
       <canvas #signatureCanvas (pointerdown)="signatureStart($event)" (pointermove)="signatureMove($event)" (pointerup)="signatureEnd()" (pointercancel)="signatureEnd()"></canvas>
       <footer><button class="button tertiary" type="button" (click)="cancelDisclaimer()">Cancel</button><button class="button primary" type="button" (click)="completeTabletSignature()" [disabled]="disclaimerBusy">{{ disclaimerBusy ? 'Saving…' : 'Accept and sign' }}</button></footer>

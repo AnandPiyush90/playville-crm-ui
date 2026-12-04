@@ -6,7 +6,7 @@
     </div>
   </div>
 
-  <form [formGroup]="form" (ngSubmit)="create()" class="panel">
+  <form *ngIf="canManageStaff; else staffAccessDenied" [formGroup]="form" class="panel">
     <h3>New staff</h3>
     <div class="grid">
       <label>Full name<input formControlName="fullName" /><span class="field-error" *ngIf="fieldError('fullName', 'Full name')">{{ fieldError('fullName', 'Full name') }}</span></label>
@@ -23,8 +23,15 @@
         </select>
       </label>
     </div>
-    <button class="button primary" type="submit" [disabled]="loading || form.invalid">Create staff</button>
+    <button class="button primary" type="button" [disabled]="loading || form.invalid" (click)="create()">Create staff</button>
   </form>
+
+  <ng-template #staffAccessDenied>
+    <div class="panel access-denied">
+      <h3>New staff</h3>
+      <p>Only managers and admins can create staff for this branch.</p>
+    </div>
+  </ng-template>
 
   <section class="panel">
     <h3>Staff list</h3>
@@ -35,7 +42,7 @@
     <table *ngIf="staff.length">
       <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Contact</th><th>Status</th><th></th></tr></thead>
       <tbody>
-        <tr *ngFor="let row of staff">
+        <tr *ngFor="let row of pagedStaff()">
           <td>{{ row.fullName }}</td>
           <td>{{ row.username }}</td>
           <td>{{ row.role }}</td>
@@ -45,5 +52,11 @@
         </tr>
       </tbody>
     </table>
+
+    <div class="pager" *ngIf="staff.length > pageSize">
+      <button class="button tertiary" type="button" (click)="previousPage()" [disabled]="page === 0">Previous</button>
+      <span>Page {{ page + 1 }} of {{ pageCount }}</span>
+      <button class="button tertiary" type="button" (click)="nextPage()" [disabled]="page >= pageCount - 1">Next</button>
+    </div>
   </section>
 </section>

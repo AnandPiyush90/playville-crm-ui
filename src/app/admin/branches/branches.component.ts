@@ -192,6 +192,12 @@ export class BranchesComponent implements OnInit {
     control.markAsDirty();
   }
 
+  toggleCheckboxFromKeyboard(event: KeyboardEvent, controlName: 'emailSharingEnabled' | 'whatsappSharingEnabled' | 'tabletSignatureEnabled' | 'emailConfirmationEnabled' | 'disclaimerResignOnNewVersion') {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    event.preventDefault();
+    this.toggleCheckbox(controlName);
+  }
+
   save() {
     this.form.markAllAsTouched();
     this.cdr.detectChanges();

@@ -260,6 +260,38 @@ export class CustomerService {
   acceptTabletDisclaimer(requestId: number, payload: { signerName: string; signerRelationship: string; confirmedReadAndAccepted: boolean; signatureDataUrl: string }) { return this.http.post<any>(`${this.base}/disclaimer-signing-requests/${requestId}/tablet-acceptance`, payload, { headers: this.authHeaders() }).pipe(map(r => this.unwrap<DisclaimerView>(r))); }
   requestDisclaimerEmail(draftId: number) { return this.http.post<any>(`${this.base}/customer-onboarding/drafts/${draftId}/email-request`, {}, { headers: this.authHeaders().set('Idempotency-Key', this.createIdempotencyKey()) }).pipe(map(r => this.unwrap<DisclaimerView>(r))); }
   getDisclaimerDraft(draftId: number) { return this.http.get<any>(`${this.base}/customer-onboarding/drafts/${draftId}`, { headers: this.authHeaders() }).pipe(map(r => this.unwrap<DisclaimerView>(r))); }
+  watchDisclaimerStatus(draftId: number): Observable<DisclaimerView> {
+    return new Observable<DisclaimerView>(subscriber => {
+      const controller = new AbortController();
+      const token = this.auth.getToken();
+      fetch(`${this.base}/customer-onboarding/drafts/${draftId}/disclaimer-status`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        signal: controller.signal,
+      }).then(async response => {
+        if (!response.ok || !response.body) throw new Error('Unable to watch disclaimer status.');
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        while (true) {
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          buffer += decoder.decode(chunk.value, { stream: true });
+          const events = buffer.split('\n\n');
+          buffer = events.pop() || '';
+          for (const event of events) {
+            const data = event.split('\n').filter(line => line.startsWith('data:')).map(line => line.slice(5).trim()).join('');
+            if (!data) continue;
+            const status = JSON.parse(data) as Partial<DisclaimerView>;
+            subscriber.next({ id: draftId, status: status.status || '', acceptanceId: status.acceptanceId });
+            if (status.status === 'SIGNED') subscriber.complete();
+          }
+        }
+      }).catch(error => {
+        if (error?.name !== 'AbortError') subscriber.error(error);
+      });
+      return () => controller.abort();
+    });
+  }
   listDisclaimerAcceptances(customerId: number) { return this.http.get<any>(`${this.base}/customers/${customerId}/disclaimer-acceptances`, { headers: this.authHeaders() }).pipe(map(r => this.unwrap<DisclaimerView[]>(r))); }
   getPublicDisclaimer(token: string) { return this.http.get<any>(`${this.base}/public/disclaimer/${encodeURIComponent(token)}`).pipe(map(r => this.unwrap<DisclaimerView>(r))); }
   acceptPublicDisclaimer(token: string, payload: { signerName: string; signerRelationship: string; confirmedReadAndAccepted: boolean }) {

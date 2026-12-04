@@ -35,9 +35,9 @@
     </tbody>
   </table>
 
-  <div class="pager">
+  <div class="pager" *ngIf="invoices.length || total > 0">
     <button class="button tertiary" type="button" (click)="previousPage()" [disabled]="page === 0 || loading">Previous</button>
-    <span>Page {{ page + 1 }}</span>
-    <button class="button tertiary" type="button" (click)="nextPage()" [disabled]="loading || invoices.length < size">Next</button>
+    <span>Page {{ page + 1 }} of {{ totalPages }} · {{ total }} total</span>
+    <button class="button tertiary" type="button" (click)="nextPage()" [disabled]="loading || page >= totalPages - 1">Next</button>
   </div>
 </section>

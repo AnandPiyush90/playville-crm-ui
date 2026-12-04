@@ -33,7 +33,7 @@
       </tr>
     </thead>
     <tbody>
-      <tr *ngFor="let c of visibleCustomers()">
+      <tr *ngFor="let c of pagedCustomers()">
         <td>{{ c.id }}</td>
         <td>{{ c.parentName }}</td>
         <td>{{ c.phoneNumber }}</td>
@@ -50,4 +50,10 @@
       </tr>
     </tbody>
   </table>
+
+  <div class="pager" *ngIf="visibleCustomers().length > size">
+    <button class="button tertiary" type="button" (click)="previousPage()" [disabled]="page === 0">Previous</button>
+    <span>Page {{ page + 1 }} of {{ pageCount }}</span>
+    <button class="button tertiary" type="button" (click)="nextPage()" [disabled]="page >= pageCount - 1">Next</button>
+  </div>
 </section>

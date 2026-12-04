@@ -18,20 +18,66 @@ export class LoginComponent {
 
   loading = false;
   error = '';
+  forgotPasswordMode = false;
+  forgotPasswordLoading = false;
+  forgotPasswordError = '';
+  forgotPasswordSuccess = false;
 
   constructor(private fb: FormBuilder, private auth: AuthService, private router: Router, private toast: ToastService, private cdr: ChangeDetectorRef) {
     this.form = this.fb.group({
       username: ['', [Validators.required]],
       password: ['', [Validators.required, Validators.minLength(6)]],
       rememberMe: [false],
+      forgotPasswordEmail: ['', [Validators.email]],
     });
   }
 
-  private createForm() {
-    return this.fb.group({
-      username: ['', [Validators.required]],
-      password: ['', [Validators.required, Validators.minLength(6)]],
-      rememberMe: [false],
+  toggleForgotPassword(): void {
+    this.forgotPasswordMode = !this.forgotPasswordMode;
+    this.forgotPasswordError = '';
+    this.forgotPasswordSuccess = false;
+
+    if (!this.forgotPasswordMode) {
+      this.form.patchValue({ forgotPasswordEmail: '' });
+    }
+
+    this.form.get('forgotPasswordEmail')?.markAsUntouched();
+    this.cdr.detectChanges();
+  }
+
+  submitForgotPassword(): void {
+    const emailControl = this.form.get('forgotPasswordEmail');
+    const email = (emailControl?.value ?? '').trim();
+
+    if (!email || emailControl?.invalid) {
+      emailControl?.markAsTouched();
+      this.forgotPasswordError = 'Please enter a valid registered email address.';
+      this.forgotPasswordSuccess = false;
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.forgotPasswordLoading = true;
+    this.forgotPasswordError = '';
+    this.forgotPasswordSuccess = false;
+    this.cdr.detectChanges();
+
+    this.auth.requestPasswordReset(email).subscribe({
+      next: () => {
+        this.forgotPasswordLoading = false;
+        this.forgotPasswordSuccess = true;
+        this.forgotPasswordError = '';
+        this.form.patchValue({ forgotPasswordEmail: '' });
+        this.toast.success('Password reset instructions have been sent to your email.');
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.forgotPasswordLoading = false;
+        this.forgotPasswordSuccess = false;
+        this.forgotPasswordError = this.getForgotPasswordErrorMessage(err);
+        this.toast.error(this.forgotPasswordError);
+        this.cdr.detectChanges();
+      },
     });
   }
 
@@ -69,5 +115,10 @@ export class LoginComponent {
     }
 
     return backendMessage || err?.message || 'Login failed. Please check your credentials and try again.';
+  }
+
+  private getForgotPasswordErrorMessage(err: any): string {
+    const backendMessage = typeof err?.error === 'string' ? err.error : err?.error?.message;
+    return backendMessage || err?.message || 'We could not send the password reset email. Please try again.';
   }
 }

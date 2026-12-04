@@ -107,6 +107,39 @@ button:not(:disabled):hover {
   box-shadow: var(--shadow-pop);
 }
 
+.link-button {
+  width: 100%;
+  min-height: auto;
+  margin-top: 0.75rem;
+  padding: 0;
+  background: transparent;
+  color: var(--primary);
+  border: none;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.link-button:not(:disabled):hover {
+  transform: none;
+  box-shadow: none;
+  text-decoration: underline;
+}
+
+.forgot-password-panel {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.secondary-button {
+  width: 100%;
+  min-height: 3rem;
+  border-radius: 0.9rem;
+  background: var(--surface-soft);
+  color: var(--text-strong);
+  border: 1px solid var(--border);
+}
+
 .form-message.error {
   width: min(460px, 100%);
   margin-top: 0.9rem;
@@ -115,6 +148,20 @@ button:not(:disabled):hover {
   border-radius: var(--radius-control);
   background: rgba(212, 38, 71, 0.12);
   color: var(--danger) !important;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.form-message.success {
+  width: min(460px, 100%);
+  margin-top: 0.9rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid rgba(38, 166, 91, 0.35);
+  border-radius: var(--radius-control);
+  background: rgba(38, 166, 91, 0.1);
+  color: var(--success) !important;
   font-size: 0.95rem;
   font-weight: 700;
   line-height: 1.4;
