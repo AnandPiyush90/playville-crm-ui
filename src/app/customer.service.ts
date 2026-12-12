@@ -86,6 +86,7 @@ export interface OnboardingCustomerRequest extends CreateCustomerRequest {
 export interface DisclaimerView {
   id: number;
   acceptanceId?: number;
+  draftId?: number;
   status: string;
   title?: string;
   contentHtml?: string;
@@ -250,6 +251,16 @@ export class CustomerService {
 
   createDisclaimerDraft(payload: { parentName: string; phoneNumber: string; email?: string; visitPurpose: VisitPurpose; children: CreateKidRequest[] }) {
     return this.http.post<any>(`${this.base}/customer-onboarding/drafts`, payload, { headers: this.authHeaders().set('Idempotency-Key', this.createIdempotencyKey()) }).pipe(map(r => this.unwrap<DisclaimerView>(r)));
+  }
+
+  /** Active published disclaimer text, preloaded so the signing screen opens instantly. */
+  getActiveDisclaimer() {
+    return this.http.get<any>(`${this.base}/branches/current/disclaimer-settings/active-template`, { headers: this.authHeaders() }).pipe(map(r => this.unwrap<DisclaimerView>(r)));
+  }
+
+  /** Creates the onboarding draft and tablet signing request in a single round trip. */
+  startTabletSigning(payload: { parentName: string; phoneNumber: string; email?: string; visitPurpose: VisitPurpose; children: CreateKidRequest[] }) {
+    return this.http.post<any>(`${this.base}/customer-onboarding/tablet-signing`, payload, { headers: this.authHeaders().set('Idempotency-Key', this.createIdempotencyKey()) }).pipe(map(r => this.unwrap<DisclaimerView>(r)));
   }
 
   requestTabletSignature(draftId: number) {

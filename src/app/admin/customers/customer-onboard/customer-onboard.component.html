@@ -3,6 +3,7 @@
     <div>
       <h2>Customer onboarding</h2>
       <p class="subtitle">Capture the family and choose what should happen next at the front desk.</p>
+      <p class="required-note">Fields marked with <span class="required-mark" aria-hidden="true">*</span> are required.</p>
     </div>
   </div>
 
@@ -10,8 +11,8 @@
     <fieldset class="form-section">
       <legend>Guardian details</legend>
       <div class="form-row">
-        <label>Parent name<input type="text" formControlName="parentName" /><span class="field-error" *ngIf="fieldError('parentName', 'Parent name')">{{ fieldError('parentName', 'Parent name') }}</span></label>
-        <label>Phone number<input type="tel" formControlName="phoneNumber" placeholder="+14155552671 or 9876543210" /><span class="field-error" *ngIf="fieldError('phoneNumber', 'Phone number')">{{ fieldError('phoneNumber', 'Phone number') }}</span></label>
+        <label><span class="label-text">Parent name<span class="required-mark" aria-hidden="true">*</span></span><input type="text" formControlName="parentName" aria-required="true" /><span class="field-error" *ngIf="fieldError('parentName', 'Parent name')">{{ fieldError('parentName', 'Parent name') }}</span></label>
+        <label><span class="label-text">Phone number<span class="required-mark" aria-hidden="true">*</span></span><input type="tel" formControlName="phoneNumber" aria-required="true"placeholder="+14155552671 or 9876543210" /><span class="field-error" *ngIf="fieldError('phoneNumber', 'Phone number')">{{ fieldError('phoneNumber', 'Phone number') }}</span></label>
       </div>
       <div class="form-row">
         <label>Email<input type="text" inputmode="email" autocomplete="email" formControlName="email" /><span class="field-error" *ngIf="fieldError('email', 'Email')">{{ fieldError('email', 'Email') }}</span></label>
@@ -37,19 +38,19 @@
       <div class="kid-entry" *ngFor="let kid of kids.controls; let i = index" [formGroupName]="i">
         <div class="kid-heading"><strong>Child {{ i + 1 }}</strong><button class="button tertiary" type="button" (click)="removeKid(i)" [disabled]="kids.length === 1">Remove</button></div>
         <div class="form-row">
-          <label>Child name<input type="text" formControlName="kidName" /><span class="field-error" *ngIf="kidError(i, 'kidName', 'Child name')">{{ kidError(i, 'kidName', 'Child name') }}</span></label>
-          <label>Date of birth<input type="date" formControlName="dob" /><span class="field-error" *ngIf="kidError(i, 'dob', 'Date of birth')">{{ kidError(i, 'dob', 'Date of birth') }}</span></label>
+          <label><span class="label-text">Child name<span class="required-mark" aria-hidden="true">*</span></span><input type="text" formControlName="kidName" aria-required="true" /><span class="field-error" *ngIf="kidError(i, 'kidName', 'Child name')">{{ kidError(i, 'kidName', 'Child name') }}</span></label>
+          <label><span class="label-text">Date of birth<span class="required-mark" aria-hidden="true">*</span></span><input type="date" formControlName="dob" aria-required="true" /><span class="field-error" *ngIf="kidError(i, 'dob', 'Date of birth')">{{ kidError(i, 'dob', 'Date of birth') }}</span></label>
         </div>
         <div class="form-row">
-          <label>Gender<select formControlName="gender"><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select><span class="field-error" *ngIf="kidError(i, 'gender', 'Gender')">{{ kidError(i, 'gender', 'Gender') }}</span></label>
+          <label><span class="label-text">Gender<span class="required-mark" aria-hidden="true">*</span></span><select formControlName="gender" aria-required="true"><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select><span class="field-error" *ngIf="kidError(i, 'gender', 'Gender')">{{ kidError(i, 'gender', 'Gender') }}</span></label>
           <label>Safety or medical notes<textarea rows="2" formControlName="specialNotes"></textarea></label>
         </div>
       </div>
     </fieldset>
 
     <fieldset class="form-section">
-      <legend>Visit purpose</legend>
-      <div class="purpose-options">
+      <legend>Visit purpose<span class="required-mark" aria-hidden="true">*</span></legend>
+      <div class="purpose-options" role="radiogroup" aria-required="true">
         <label class="purpose-option"><input type="radio" formControlName="visitPurpose" value="COMPLIMENTARY_TRIAL" /><span><strong>Complimentary first visit</strong><small>Issue a controlled trial, then go to check-in.</small></span></label>
         <label class="purpose-option"><input type="radio" formControlName="visitPurpose" value="BUY_PACKAGE_NOW" /><span><strong>Buy a package now</strong><small>Create the family, then continue to purchase.</small></span></label>
         <label class="purpose-option"><input type="radio" formControlName="visitPurpose" value="REGISTRATION_ONLY" /><span><strong>Registration only</strong><small>Save the family record without starting a visit.</small></span></label>
@@ -65,8 +66,8 @@
       <div class="consent-complete" *ngIf="disclaimerAcceptanceId">✓ Guardian consent is securely recorded and will be linked to this customer.</div>
       <p class="config-warning" *ngIf="!disclaimerAcceptanceId && !disclaimerReady()">No active published disclaimer is assigned yet. Open <a routerLink="/admin/disclaimer-templates">Disclaimer Templates</a>, load the PlayVille sample, then click <strong>Publish and activate</strong>.</p>
       <div class="consent-actions" *ngIf="!disclaimerAcceptanceId">
-        <button class="button secondary" type="button" *ngIf="disclaimerConfig?.tabletSignatureEnabled !== false" (click)="prepareDisclaimer('TABLET')" [disabled]="disclaimerBusy || !canPrepareDisclaimer()">Sign on this tablet or phone</button>
-        <button class="button secondary" type="button" *ngIf="disclaimerConfig?.emailConfirmationEnabled" (click)="prepareDisclaimer('EMAIL')" [disabled]="disclaimerBusy || emailSent || !canPrepareDisclaimer()">{{ emailSent ? 'Email sent' : 'Send consent by email' }}</button>
+        <button class="button secondary" type="button" *ngIf="disclaimerConfig?.tabletSignatureEnabled !== false" (click)="prepareDisclaimer('TABLET')" [disabled]="disclaimerBusy || !canPrepareDisclaimer()">{{ preparingChannel === 'TABLET' ? 'Opening…' : 'Sign on this tablet or phone' }}</button>
+        <button class="button secondary" type="button" *ngIf="disclaimerConfig?.emailConfirmationEnabled" (click)="prepareDisclaimer('EMAIL')" [disabled]="disclaimerBusy || emailSent || !canPrepareDisclaimer()">{{ emailSent ? 'Email sent' : (preparingChannel === 'EMAIL' ? 'Sending…' : 'Send consent by email') }}</button>
         <button class="button tertiary" type="button" *ngIf="emailSent" (click)="checkEmailConsent()">Check consent status</button>
       </div>
       <small *ngIf="!disclaimerAcceptanceId && disclaimerReady() && !canPrepareDisclaimer()">Complete the guardian and child information above to enable signing.</small>
@@ -84,15 +85,16 @@
     </div>
   </form>
 
-  <div class="signing-backdrop" *ngIf="disclaimerRequest">
-    <section class="signing-dialog" role="dialog" aria-modal="true" aria-labelledby="disclaimer-title">
-      <header><div><span>Guardian consent</span><h3 id="disclaimer-title">{{ disclaimerRequest.title }}</h3></div><button type="button" aria-label="Close" (click)="cancelDisclaimer()">×</button></header>
-      <div class="disclaimer-content" [innerHTML]="disclaimerHtml"></div>
+  <div class="signing-backdrop" *ngIf="signingOpen">
+    <section class="signing-dialog" role="dialog" aria-modal="true" aria-labelledby="disclaimer-title" [attr.aria-busy]="signingPreparing">
+      <header><div><span>Guardian consent</span><h3 id="disclaimer-title">{{ disclaimerRequest?.title || activeDisclaimer?.title || 'Guardian disclaimer' }}</h3></div><button type="button" aria-label="Close" (click)="cancelDisclaimer()">×</button></header>
+      <div class="disclaimer-content" *ngIf="disclaimerHtml; else disclaimerLoading" [innerHTML]="disclaimerHtml"></div>
+      <ng-template #disclaimerLoading><div class="disclaimer-content disclaimer-loading" role="status">Loading disclaimer…</div></ng-template>
       <div class="signer-grid"><label>Signer name<input [(ngModel)]="signerName" [ngModelOptions]="{standalone:true}" /></label><label>Relationship<select [(ngModel)]="signerRelationship" [ngModelOptions]="{standalone:true}"><option *ngFor="let option of relationships" [value]="option.value">{{ option.label }}</option></select></label></div>
       <label class="accept-row" for="tablet-disclaimer-accept"><input id="tablet-disclaimer-accept" type="checkbox" [checked]="acceptedTerms" (change)="acceptedTerms = $any($event.target).checked" /> <span>I have read and accept this disclaimer.</span></label>
       <div class="signature-heading"><strong>Draw signature</strong><button type="button" (click)="clearSignature()">Clear</button></div>
       <canvas #signatureCanvas (pointerdown)="signatureStart($event)" (pointermove)="signatureMove($event)" (pointerup)="signatureEnd()" (pointercancel)="signatureEnd()"></canvas>
-      <footer><button class="button tertiary" type="button" (click)="cancelDisclaimer()">Cancel</button><button class="button primary" type="button" (click)="completeTabletSignature()" [disabled]="disclaimerBusy">{{ disclaimerBusy ? 'Saving…' : 'Accept and sign' }}</button></footer>
+      <footer><button class="button tertiary" type="button" (click)="cancelDisclaimer()">Cancel</button><button class="button primary" type="button" (click)="completeTabletSignature()" [disabled]="disclaimerBusy || signingPreparing">{{ disclaimerBusy ? 'Saving…' : (signingPreparing ? 'Preparing…' : 'Accept and sign') }}</button></footer>
     </section>
   </div>
 </section>

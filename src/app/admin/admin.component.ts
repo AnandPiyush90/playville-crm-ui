@@ -9,10 +9,12 @@ import { SidebarComponent } from './sidebar.component';
   imports: [CommonModule, RouterModule, SidebarComponent, RouterOutlet],
   template: `
     <div class="admin-shell">
-      <button class="mobile-nav-toggle" type="button" (click)="navOpen = !navOpen" [attr.aria-expanded]="navOpen" aria-label="Toggle navigation">{{ navOpen ? 'Close' : 'Menu' }}</button>
-      <div class="nav-backdrop" *ngIf="navOpen" (click)="navOpen = false"></div>
+      <button class="mobile-nav-toggle" type="button" (click)="toggleNav()" [attr.aria-expanded]="navOpen" aria-label="Toggle navigation">{{ navOpen ? 'Close' : 'Menu' }}</button>
+      <div class="nav-backdrop" *ngIf="navOpen" (click)="closeNav()"></div>
       <app-sidebar class="admin-sidebar" [class.open]="navOpen"></app-sidebar>
-      <main class="admin-main" (click)="navOpen = false">
+      <!-- Handlers must not return false: Angular calls preventDefault() when a listener expression
+           evaluates to false, which would cancel every checkbox/radio click inside the page. -->
+      <main class="admin-main" (click)="closeNav()">
         <router-outlet></router-outlet>
       </main>
     </div>
@@ -65,4 +67,14 @@ import { SidebarComponent } from './sidebar.component';
     `,
   ],
 })
-export class AdminComponent { navOpen = false; }
+export class AdminComponent {
+  navOpen = false;
+
+  toggleNav(): void {
+    this.navOpen = !this.navOpen;
+  }
+
+  closeNav(): void {
+    this.navOpen = false;
+  }
+}

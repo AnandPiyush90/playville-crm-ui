@@ -27,6 +27,14 @@ export class CustomerOnboardComponent implements OnDestroy {
   disclaimerRequest?: DisclaimerView;
   disclaimerAcceptanceId?: number;
   disclaimerBusy = false;
+  /** Which consent button is waiting on the server, so it can say so instead of just greying out. */
+  preparingChannel?: 'TABLET' | 'EMAIL';
+  /** Signing dialog is visible (opened immediately on click, before the server has responded). */
+  signingOpen = false;
+  /** Draft and signing request are still being created; signing is disabled until they exist. */
+  signingPreparing = false;
+  /** Active disclaimer preloaded with the page so its text shows the moment the dialog opens. */
+  activeDisclaimer?: DisclaimerView;
   emailSent = false;
   signerName = '';
   signerRelationship = 'FATHER';
@@ -58,7 +66,7 @@ export class CustomerOnboardComponent implements OnDestroy {
       kids: this.fb.array([this.createKidFormGroup()]),
     });
     this.svc.getDisclaimerConfig().subscribe({
-      next: config => { this.disclaimerConfig = config; },
+      next: config => { this.disclaimerConfig = config; this.preloadActiveDisclaimer(); },
       error: () => {
         this.disclaimerConfig = { disclaimerRequiredForPhysicalVisit: true, tabletSignatureEnabled: true, emailConfirmationEnabled: false, configurationReady: false };
         this.toast.error('Unable to load branch disclaimer settings. Physical onboarding stays locked until settings load.');
@@ -194,39 +202,81 @@ export class CustomerOnboardComponent implements OnDestroy {
   prepareDisclaimer(channel: 'TABLET' | 'EMAIL') {
     if (!this.canPrepareDisclaimer()) { this.form.markAllAsTouched(); this.toast.error('Complete guardian and child details first.'); return; }
     if (channel === 'EMAIL' && (this.form.controls['email'].invalid || !this.form.controls['email'].value)) { this.toast.error('A valid guardian email is required.'); return; }
+    // Settings were loaded with the page; only fetch them again if that initial load failed.
+    if (this.disclaimerConfig?.configurationReady) { this.startDisclaimer(channel); return; }
     this.disclaimerBusy = true;
+    this.preparingChannel = channel;
     this.svc.getDisclaimerConfig().subscribe({
       next: config => {
         this.disclaimerConfig = config;
+        this.disclaimerBusy = false;
+        this.preparingChannel = undefined;
         if (this.requiresDisclaimer() && !this.disclaimerReady()) {
-          this.disclaimerBusy = false;
           this.toast.error('Publish and activate a disclaimer template in Disclaimer Templates first.');
           return;
         }
-        const raw = this.form.getRawValue();
-        this.svc.createDisclaimerDraft({ parentName: raw.parentName, phoneNumber: raw.phoneNumber, email: raw.email?.trim() || undefined, visitPurpose: raw.visitPurpose, children: raw.kids }).subscribe({
-          next: draft => { this.disclaimerDraftId = draft.id; channel === 'TABLET' ? this.openTablet(draft.id) : this.sendEmail(draft.id); },
-          error: err => this.disclaimerFailure(err, 'Unable to prepare the disclaimer.'),
-        });
+        this.preloadActiveDisclaimer();
+        this.startDisclaimer(channel);
       },
       error: err => this.disclaimerFailure(err, 'Unable to load branch disclaimer settings.'),
     });
   }
-  private openTablet(draftId: number) {
-    this.svc.requestTabletSignature(draftId).subscribe({
-      next: request => {
-        this.disclaimerRequest = request;
-        this.disclaimerHtml = this.sanitizer.bypassSecurityTrustHtml(request.contentHtml || '');
-        this.disclaimerBusy = false;
-        requestAnimationFrame(() => this.clearSignature());
-      },
-      error: err => this.disclaimerFailure(err, 'Unable to start tablet signing.'),
+  private startDisclaimer(channel: 'TABLET' | 'EMAIL') {
+    const raw = this.form.getRawValue();
+    const payload = { parentName: raw.parentName, phoneNumber: raw.phoneNumber, email: raw.email?.trim() || undefined, visitPurpose: raw.visitPurpose, children: raw.kids };
+    if (channel === 'TABLET') { this.openTablet(payload); return; }
+    this.disclaimerBusy = true;
+    this.preparingChannel = 'EMAIL';
+    this.svc.createDisclaimerDraft(payload).subscribe({
+      next: draft => { this.disclaimerDraftId = draft.id; this.sendEmail(draft.id); },
+      error: err => this.disclaimerFailure(err, 'Unable to prepare the disclaimer.'),
     });
+  }
+  private preloadActiveDisclaimer() {
+    if (!this.disclaimerConfig?.configurationReady || this.disclaimerConfig.tabletSignatureEnabled === false) return;
+    this.svc.getActiveDisclaimer().subscribe({
+      next: template => { this.activeDisclaimer = template; },
+      error: () => { this.activeDisclaimer = undefined; }, // dialog falls back to the text returned when signing starts
+    });
+  }
+  /**
+   * Opens the signing dialog immediately with the preloaded disclaimer text, then creates the draft and
+   * signing request in the background (one request). The guardian reads while that completes; only the
+   * final "Accept and sign" button waits for it.
+   */
+  private openTablet(payload: Parameters<CustomerService['startTabletSigning']>[0]) {
+    this.disclaimerRequest = undefined;
+    this.signingOpen = true;
+    this.signingPreparing = true;
+    this.disclaimerHtml = this.activeDisclaimer?.contentHtml ? this.sanitizer.bypassSecurityTrustHtml(this.activeDisclaimer.contentHtml) : undefined;
+    requestAnimationFrame(() => this.clearSignature());
+    this.svc.startTabletSigning(payload).subscribe({
+      next: request => {
+        if (!this.signingOpen) return; // dialog was cancelled while preparing
+        this.disclaimerDraftId = request.draftId;
+        this.disclaimerRequest = request;
+        // The request is bound to the branch's active template; show exactly that text if it differs.
+        if (request.contentHtml && request.contentHtml !== this.activeDisclaimer?.contentHtml) {
+          this.disclaimerHtml = this.sanitizer.bypassSecurityTrustHtml(request.contentHtml);
+        }
+        this.signingPreparing = false;
+      },
+      error: err => {
+        this.closeSigning();
+        this.disclaimerFailure(err, 'Unable to start tablet signing.');
+      },
+    });
+  }
+  private closeSigning() {
+    this.signingOpen = false;
+    this.signingPreparing = false;
+    this.disclaimerRequest = undefined;
   }
   private sendEmail(draftId: number) {
     this.svc.requestDisclaimerEmail(draftId).subscribe({
       next: () => {
         this.disclaimerBusy = false;
+        this.preparingChannel = undefined;
         this.emailSent = true;
         this.toast.success('Consent email sent. Waiting for the guardian to accept.');
         this.disclaimerStatusSubscription?.unsubscribe();
@@ -266,10 +316,10 @@ export class CustomerOnboardComponent implements OnDestroy {
     context.fillRect(0, 0, width, height);
     this.signatureDrawn = false;
   }
-  completeTabletSignature() { if (!this.disclaimerRequest || !this.signerName.trim() || !this.signerRelationship.trim() || !this.acceptedTerms || !this.signatureDrawn) { this.toast.error('Enter signer details, accept the disclaimer, and draw a signature.'); return; } this.disclaimerBusy = true; this.svc.acceptTabletDisclaimer(this.disclaimerRequest.id, { signerName: this.signerName.trim(), signerRelationship: this.signerRelationship.trim(), confirmedReadAndAccepted: true, signatureDataUrl: this.signatureCanvas!.nativeElement.toDataURL('image/png') }).subscribe({ next: acceptance => { this.disclaimerAcceptanceId = acceptance.acceptanceId || acceptance.id; this.disclaimerRequest = undefined; this.disclaimerBusy = false; this.toast.success('Guardian disclaimer signed.'); }, error: err => this.disclaimerFailure(err, 'Unable to save the signature.') }); }
-  cancelDisclaimer() { this.disclaimerRequest = undefined; }
+  completeTabletSignature() { if (!this.disclaimerRequest || !this.signerName.trim() || !this.signerRelationship.trim() || !this.acceptedTerms || !this.signatureDrawn) { this.toast.error('Enter signer details, accept the disclaimer, and draw a signature.'); return; } this.disclaimerBusy = true; this.svc.acceptTabletDisclaimer(this.disclaimerRequest.id, { signerName: this.signerName.trim(), signerRelationship: this.signerRelationship.trim(), confirmedReadAndAccepted: true, signatureDataUrl: this.signatureCanvas!.nativeElement.toDataURL('image/png') }).subscribe({ next: acceptance => { this.disclaimerAcceptanceId = acceptance.acceptanceId || acceptance.id; this.closeSigning(); this.disclaimerBusy = false; this.toast.success('Guardian disclaimer signed.'); }, error: err => this.disclaimerFailure(err, 'Unable to save the signature.') }); }
+  cancelDisclaimer() { this.closeSigning(); }
   private point(event: PointerEvent, canvas: HTMLCanvasElement) { const rect = canvas.getBoundingClientRect(); return { x: event.clientX - rect.left, y: event.clientY - rect.top }; }
-  private disclaimerFailure(error: any, fallback: string) { this.disclaimerBusy = false; this.toast.error(apiErrorMessage(error, fallback)); }
+  private disclaimerFailure(error: any, fallback: string) { this.disclaimerBusy = false; this.preparingChannel = undefined; this.toast.error(apiErrorMessage(error, fallback)); }
 
   private handleError(error: any, fallback: string) {
     this.loading = false;

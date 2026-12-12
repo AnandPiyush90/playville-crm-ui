@@ -1,0 +1,15 @@
+.git
+.github
+.angular
+.agents
+.codex
+.vscode
+.idea
+node_modules
+dist
+coverage
+docs
+*.log
+swagger.json
+Dockerfile
+.dockerignore
